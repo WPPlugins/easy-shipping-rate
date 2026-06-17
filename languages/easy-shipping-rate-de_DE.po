@@ -1,0 +1,529 @@
+# Translation of Easy Shipping Rate for WooCommerce — German.
+# This file is distributed under the GPL-2.0+.
+msgid ""
+msgstr ""
+"Project-Id-Version: Easy Shipping Rate for WooCommerce 1.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/easy-shipping-for-"
+"woocommerce\n"
+"POT-Creation-Date: 2026-06-17T00:09:20+00:00\n"
+"PO-Revision-Date: 2026-06-12T23:00:00+00:00\n"
+"Last-Translator: FLINIMI\n"
+"Language-Team: German\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: easy-shipping-rate\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. Plugin Name of the plugin
+#: esraw.php
+msgid "Easy Shipping Rate for WooCommerce"
+msgstr "Easy Shipping Rate for WooCommerce"
+
+#. Plugin URI of the plugin
+#: esraw.php
+msgid "https://wordpress.org/plugins/easy-shipping-rate/"
+msgstr ""
+
+#. Description of the plugin
+#: esraw.php
+msgid ""
+"Create flexible, conditional shipping methods for WooCommerce based on cart "
+"total, weight, dimensions, products, user role, location and more."
+msgstr ""
+"Erstellen Sie flexible, bedingte Versandarten für WooCommerce auf Basis von "
+"Warenkorbsumme, Gewicht, Abmessungen, Produkten, Benutzerrolle, Standort und "
+"mehr."
+
+#. Author of the plugin
+#: esraw.php
+msgid "FLINIMI"
+msgstr "FLINIMI"
+
+#. Author URI of the plugin
+#: esraw.php
+msgid "https://profiles.wordpress.org/azouamauriac/"
+msgstr ""
+
+#: admin/class-esraw-admin.php:115
+msgid "Your first shipping rule is live!"
+msgstr "Ihre erste Versandregel ist aktiv!"
+
+#: admin/class-esraw-admin.php:116
+msgid ""
+"If Easy Shipping Rate is working well for you, a quick review on "
+"WordPress.org would help other store owners find it. It only takes a minute "
+"— thank you!"
+msgstr ""
+"Wenn Easy Shipping Rate gut für Sie funktioniert, würde eine kurze Bewertung "
+"auf WordPress.org anderen Shop-Betreibern helfen, das Plugin zu finden. Es "
+"dauert nur eine Minute — vielen Dank!"
+
+#: admin/class-esraw-admin.php:119
+msgid "Leave a review"
+msgstr "Bewertung schreiben"
+
+#: admin/class-esraw-admin.php:120
+msgid "No thanks"
+msgstr "Nein, danke"
+
+#: admin/class-esraw-admin.php:174 admin/class-esraw-admin.php:175
+#: includes/class-esraw-shipping-easy-rate.php:134
+msgid "Easy Shipping"
+msgstr "Easy Shipping"
+
+#: admin/class-esraw-admin.php:184 admin/class-esraw-admin.php:185
+#: admin/class-esraw-admin.php:323
+msgid "Import / Export"
+msgstr "Import / Export"
+
+#: admin/class-esraw-admin.php:209
+msgid "Easy Shipping — Settings"
+msgstr "Easy Shipping — Einstellungen"
+
+#: admin/class-esraw-admin.php:213
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#: admin/class-esraw-admin.php:218
+msgid "Need to back up or migrate your shipping methods?"
+msgstr "Möchten Sie Ihre Versandmethoden sichern oder migrieren?"
+
+#: admin/class-esraw-admin.php:219
+msgid "Go to Import / Export →"
+msgstr "Zu Import / Export →"
+
+#: admin/class-esraw-admin.php:227
+msgid "Save Settings"
+msgstr "Einstellungen speichern"
+
+#: admin/class-esraw-admin.php:260
+msgid "Couldn't get export file"
+msgstr "Exportdatei konnte nicht erstellt werden"
+
+#: admin/class-esraw-admin.php:327
+msgid "Shipping methods imported successfully."
+msgstr "Versandmethoden erfolgreich importiert."
+
+#: admin/class-esraw-admin.php:331
+msgid "Back to Settings"
+msgstr "Zurück zu den Einstellungen"
+
+#: admin/class-esraw-admin.php:333
+msgid "Export"
+msgstr "Exportieren"
+
+#: admin/class-esraw-admin.php:334
+msgid ""
+"Select one or more Easy Shipping methods and download them as a CSV file. "
+"You can then import that file into another zone or another store."
+msgstr ""
+
+#: admin/class-esraw-admin.php:341
+msgid "Methods to export"
+msgstr "Zu exportierende Methoden"
+
+#: admin/class-esraw-admin.php:345
+msgid "No Easy Shipping methods found. Add one to a shipping zone first."
+msgstr "Keine Easy Shipping-Methoden gefunden. Fügen Sie zuerst eine zu einer Versandzone hinzu."
+
+#: admin/class-esraw-admin.php:354
+msgid "Hold Ctrl (Windows) or Cmd (Mac) to select multiple methods."
+msgstr "Strg (Windows) oder Cmd (Mac) gedrückt halten, um mehrere Methoden auszuwählen."
+
+#: admin/class-esraw-admin.php:360
+msgid "Generate Export File"
+msgstr "Exportdatei erstellen"
+
+#: admin/class-esraw-admin.php:366
+msgid "Import"
+msgstr "Importieren"
+
+#: admin/class-esraw-admin.php:367
+msgid ""
+"Upload a CSV file previously exported from Easy Shipping. The methods will "
+"be added to the zone(s) you select — existing methods are not modified or "
+"deleted."
+msgstr ""
+
+#: admin/class-esraw-admin.php:374
+msgid "Add to zones"
+msgstr "Zu Zonen hinzufügen"
+
+#: admin/class-esraw-admin.php:378
+msgid "No shipping zones found. Create a zone in WooCommerce first."
+msgstr "Keine Versandzonen gefunden. Erstellen Sie zuerst eine Zone in WooCommerce."
+
+#: admin/class-esraw-admin.php:387
+msgid "Hold Ctrl (Windows) or Cmd (Mac) to select multiple zones."
+msgstr "Strg (Windows) oder Cmd (Mac) gedrückt halten, um mehrere Zonen auszuwählen."
+
+#: admin/class-esraw-admin.php:393
+msgid "CSV file"
+msgstr "CSV-Datei"
+
+#: admin/class-esraw-admin.php:397
+msgid "Select the .csv file previously exported from Easy Shipping."
+msgstr "Wählen Sie die zuvor aus Easy Shipping exportierte .csv-Datei aus."
+
+#: admin/class-esraw-admin.php:402
+msgid "Import Methods"
+msgstr "Methoden importieren"
+
+#: esraw.php:85
+msgid ""
+"Easy Shipping Rate for WooCommerce requires WooCommerce to be installed and "
+"active."
+msgstr ""
+"Easy Shipping Rate for WooCommerce erfordert ein installiertes und "
+"aktiviertes WooCommerce."
+
+#: esraw.php:116
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: includes/class-esraw-shipping-easy-rate.php:135
+msgid "Easy way to define your shipping method"
+msgstr "Eine einfache Möglichkeit, Ihre Versandart zu definieren"
+
+#: includes/class-esraw-shipping-easy-rate.php:371
+#: includes/class-esraw-shipping-easy-rate.php:550
+msgid "General Settings"
+msgstr "Allgemeine Einstellungen"
+
+#: includes/class-esraw-shipping-easy-rate.php:375
+msgid "Method Title"
+msgstr "Bezeichnung der Versandart"
+
+#: includes/class-esraw-shipping-easy-rate.php:377
+msgid "This controls the title which the user sees during checkout."
+msgstr "Legt den Titel fest, den Kunden beim Bezahlvorgang sehen."
+
+#: includes/class-esraw-shipping-easy-rate.php:382
+msgid "Description"
+msgstr "Beschreibung"
+
+#: includes/class-esraw-shipping-easy-rate.php:384
+msgid "This controls the description which the user sees during checkout."
+msgstr "Legt die Beschreibung fest, die Kunden beim Bezahlvorgang sehen."
+
+#: includes/class-esraw-shipping-easy-rate.php:388
+msgid "Tax Status"
+msgstr "Steuerstatus"
+
+#: includes/class-esraw-shipping-easy-rate.php:392
+msgid "Taxable"
+msgstr "Steuerpflichtig"
+
+#: includes/class-esraw-shipping-easy-rate.php:393
+msgctxt "Tax status"
+msgid "None"
+msgstr "Keine"
+
+#: includes/class-esraw-shipping-easy-rate.php:395
+msgid "Apply tax or no."
+msgstr "Steuer anwenden oder nicht."
+
+#: includes/class-esraw-shipping-easy-rate.php:399
+msgid "Start Date"
+msgstr "Startdatum"
+
+#: includes/class-esraw-shipping-easy-rate.php:402
+msgid "When to apply this method.(Optional)"
+msgstr "Ab wann diese Versandart gilt. (Optional)"
+
+#: includes/class-esraw-shipping-easy-rate.php:409
+msgid "End Date"
+msgstr "Enddatum"
+
+#: includes/class-esraw-shipping-easy-rate.php:412
+msgid "When to stop this method.(Optional)"
+msgstr "Wann diese Versandart endet. (Optional)"
+
+#: includes/class-esraw-shipping-easy-rate.php:420
+msgid "Free Shipping"
+msgstr "Kostenloser Versand"
+
+#: includes/class-esraw-shipping-easy-rate.php:424
+msgid "Free shipping requires"
+msgstr "Kostenloser Versand erfordert"
+
+#: includes/class-esraw-shipping-easy-rate.php:429
+#: includes/class-esraw-shipping-easy-rate.php:558
+msgid "N/A"
+msgstr "N/A"
+
+#: includes/class-esraw-shipping-easy-rate.php:430
+msgid "A user postcode"
+msgstr "Eine Kunden-Postleitzahl"
+
+#: includes/class-esraw-shipping-easy-rate.php:431
+msgid "A valid free shipping coupon"
+msgstr "Einen gültigen Gutschein für kostenlosen Versand"
+
+#: includes/class-esraw-shipping-easy-rate.php:432
+msgid "A minimum order amount"
+msgstr "Einen Mindestbestellwert"
+
+#: includes/class-esraw-shipping-easy-rate.php:433
+msgid "A minimum order amount OR a coupon"
+msgstr "Einen Mindestbestellwert ODER einen Gutschein"
+
+#: includes/class-esraw-shipping-easy-rate.php:434
+msgid "A minimum order amount AND a coupon"
+msgstr "Einen Mindestbestellwert UND einen Gutschein"
+
+#: includes/class-esraw-shipping-easy-rate.php:436
+msgid "Condition for free shipping. Choose N/A to disable it."
+msgstr ""
+"Bedingung für kostenlosen Versand. Wählen Sie N/A, um sie zu deaktivieren."
+
+#: includes/class-esraw-shipping-easy-rate.php:440
+msgid "Minimum order amount"
+msgstr "Mindestbestellwert"
+
+#: includes/class-esraw-shipping-easy-rate.php:443
+msgid ""
+"Users will need to spend this amount to get free shipping (if enabled above)."
+msgstr ""
+"Kunden müssen diesen Betrag ausgeben, um kostenlosen Versand zu erhalten "
+"(falls oben aktiviert)."
+
+#: includes/class-esraw-shipping-easy-rate.php:448
+msgid "Coupons discounts"
+msgstr "Gutschein-Rabatte"
+
+#: includes/class-esraw-shipping-easy-rate.php:449
+msgid "Apply minimum order rule before coupon discount"
+msgstr "Mindestbestellwert vor dem Gutschein-Rabatt anwenden"
+
+#: includes/class-esraw-shipping-easy-rate.php:451
+msgid ""
+"If checked, free shipping would be available based on pre-discount order "
+"amount."
+msgstr ""
+"Wenn aktiviert, wird der kostenlose Versand anhand des Bestellwerts vor "
+"Rabatt ermittelt."
+
+#: includes/class-esraw-shipping-easy-rate.php:456
+msgid "User Postcode"
+msgstr "Postleitzahl des Kunden"
+
+#: includes/class-esraw-shipping-easy-rate.php:459
+msgid ""
+"Users with this Postal Code will get free shipping (if enabled above). To "
+"match several post codes separate them with commas"
+msgstr ""
+"Kunden mit dieser Postleitzahl erhalten kostenlosen Versand (falls oben "
+"aktiviert). Mehrere Postleitzahlen mit Kommas trennen."
+
+#: includes/class-esraw-shipping-easy-rate.php:463
+msgid "Free Shipping Notification"
+msgstr "Hinweis auf kostenlosen Versand"
+
+#: includes/class-esraw-shipping-easy-rate.php:465
+msgid "Let your customer know how much more to pay to get free shipping"
+msgstr "Zeigen Sie Ihren Kunden, wie viel zum kostenlosen Versand noch fehlt"
+
+#: includes/class-esraw-shipping-easy-rate.php:470
+msgid "Free Shipping Label"
+msgstr "Beschriftung für kostenlosen Versand"
+
+#: includes/class-esraw-shipping-easy-rate.php:472
+msgid "Free"
+msgstr "Kostenlos"
+
+#: includes/class-esraw-shipping-easy-rate.php:473
+msgid "Enter free shipping label."
+msgstr "Beschriftung für den kostenlosen Versand eingeben."
+
+#: includes/class-esraw-shipping-easy-rate.php:478
+msgid "Advanced Options"
+msgstr "Erweiterte Optionen"
+
+#: includes/class-esraw-shipping-easy-rate.php:482
+msgid "Visibility"
+msgstr "Sichtbarkeit"
+
+#: includes/class-esraw-shipping-easy-rate.php:490
+msgid "Default"
+msgstr "Standard"
+
+#: includes/class-esraw-shipping-easy-rate.php:498
+msgid "Shipping minimum cost"
+msgstr "Mindestversandkosten"
+
+#: includes/class-esraw-shipping-easy-rate.php:502
+msgid "Enter the minimum price for this shipment."
+msgstr "Mindestpreis für diesen Versand eingeben."
+
+#: includes/class-esraw-shipping-easy-rate.php:506
+msgid "Shipping maximum cost"
+msgstr "Maximale Versandkosten"
+
+#: includes/class-esraw-shipping-easy-rate.php:510
+msgid "Enter the maximum price for this shipment."
+msgstr "Höchstpreis für diesen Versand eingeben."
+
+#: includes/class-esraw-shipping-easy-rate.php:514
+msgid "Estimated days for delivery"
+msgstr "Geschätzte Lieferzeit in Tagen"
+
+#: includes/class-esraw-shipping-easy-rate.php:517
+msgid ""
+"Estimated days for delivery. If filled, user will be notified of its "
+"delivery date."
+msgstr ""
+"Geschätzte Lieferzeit in Tagen. Wenn ausgefüllt, wird Kunden das "
+"voraussichtliche Lieferdatum angezeigt."
+
+#: includes/class-esraw-shipping-easy-rate.php:521
+msgid "Rules Calculation"
+msgstr "Regelberechnung"
+
+#: includes/class-esraw-shipping-easy-rate.php:525
+msgid "Sum"
+msgstr "Summe"
+
+#: includes/class-esraw-shipping-easy-rate.php:526
+msgid "Lowest cost"
+msgstr "Niedrigste Kosten"
+
+#: includes/class-esraw-shipping-easy-rate.php:527
+msgid "Highest cost"
+msgstr "Höchste Kosten"
+
+#: includes/class-esraw-shipping-easy-rate.php:529
+msgid "Select how rules will be calculated."
+msgstr "Wählen Sie, wie die Regeln berechnet werden."
+
+#: includes/class-esraw-shipping-easy-rate.php:533
+msgid "DIM Factor"
+msgstr "DIM-Faktor"
+
+#: includes/class-esraw-shipping-easy-rate.php:536
+msgid ""
+"Filling in the DIM Factor value in this field is required if you use the "
+"When: Dimensional weight condition to calculate the shipping cost. What's "
+"more, all the products in your shop should have their dimensions entered."
+msgstr ""
+"Der DIM-Faktor ist erforderlich, wenn Sie die Bedingung „Volumengewicht“ zur "
+"Berechnung der Versandkosten verwenden. Außerdem müssen alle Produkte Ihres "
+"Shops hinterlegte Abmessungen haben."
+
+#: includes/class-esraw-shipping-easy-rate.php:554
+msgid "Hide method"
+msgstr "Versandarten ausblenden"
+
+#: includes/class-esraw-shipping-easy-rate.php:559
+msgid "Show only \"Free Shipping\""
+msgstr "Nur „Kostenloser Versand“ anzeigen"
+
+#: includes/class-esraw-shipping-easy-rate.php:561
+msgid ""
+"this option not only includes the methods of this plugin but also the free "
+"shipping of woocommerce"
+msgstr ""
+"Diese Option umfasst nicht nur die Versandarten dieses Plugins, sondern auch "
+"den kostenlosen Versand von WooCommerce."
+
+#: includes/class-esraw-shipping-easy-rate.php:565
+msgid "Delete data on uninstall"
+msgstr "Daten bei der Deinstallation löschen"
+
+#: includes/class-esraw-shipping-easy-rate.php:567
+msgid ""
+"Permanently delete all settings and shipping rules when the plugin is deleted"
+msgstr ""
+"Alle Einstellungen und Versandregeln beim Löschen des Plugins endgültig "
+"entfernen"
+
+#: includes/class-esraw-shipping-easy-rate.php:569
+msgid ""
+"Leave unchecked to keep your shipping methods in case you reinstall the "
+"plugin later."
+msgstr ""
+"Nicht aktivieren, um Ihre Versandarten für eine spätere Neuinstallation zu "
+"behalten."
+
+#: includes/class-esraw-shipping-easy-rate.php:598
+msgid "Shipping Rules"
+msgstr "Versandregeln"
+
+#: includes/class-esraw-shipping-easy-rate.php:606
+msgid "Condition"
+msgstr "Bedingung"
+
+#: includes/class-esraw-shipping-easy-rate.php:607
+msgid "Cost"
+msgstr "Kosten"
+
+#: includes/class-esraw-shipping-easy-rate.php:608
+msgid "Action"
+msgstr "Aktion"
+
+#: includes/class-esraw-shipping-easy-rate.php:614
+msgid "Insert row"
+msgstr "Zeile hinzufügen"
+
+#: includes/class-esraw-shipping-easy-rate.php:617
+msgid "Delete selected"
+msgstr "Ausgewählte löschen"
+
+#: includes/class-esraw-shipping-easy-rate.php:625
+msgid "No rules yet. Click \"Insert row\" to add your first rule."
+msgstr "Noch keine Regeln. Klicken Sie auf „Zeile einfügen“, um Ihre erste Regel hinzuzufügen."
+
+#: includes/class-esraw-shipping-easy-rate.php:729
+msgid ""
+"Cost: fixed amount (e.g. 12.50) or formula using tokens [qty], [items], "
+"[weight], [subtotal], [subtotal_ex], [volume]. Example: 5+[qty]*1.50 or "
+"[subtotal]*0.08"
+msgstr ""
+
+#: public/class-esraw-public.php:95
+msgid "Estimated Delivery Date"
+msgstr "Voraussichtliches Lieferdatum"
+
+#~ msgid "Export Methods"
+#~ msgstr "Versandarten exportieren"
+
+#~ msgid "Shipping method import successfully!"
+#~ msgstr "Versandarten erfolgreich importiert!"
+
+#~ msgid "zones"
+#~ msgstr "Zonen"
+
+#~ msgid "files"
+#~ msgstr "Dateien"
+
+#~ msgid "Import methods"
+#~ msgstr "Versandarten importieren"
+
+#~ msgid "Export shipping Method"
+#~ msgstr "Versandarten exportieren"
+
+#~ msgid "Couldn't get shipping list"
+#~ msgstr "Versandliste konnte nicht abgerufen werden"
+
+#~ msgid "Rules for calculating shipping costs"
+#~ msgstr "Regeln zur Berechnung der Versandkosten"
+
+#~ msgid "Actions"
+#~ msgstr "Aktionen"
+
+#~ msgid "Delete Selected Row(s)"
+#~ msgstr "Ausgewählte Zeile(n) löschen"
+
+#~ msgid ""
+#~ "Cost accepts a fixed amount (e.g. 12.50) or a formula combining [qty], "
+#~ "[items], [weight], [subtotal], [subtotal_ex] and [volume] with + - * / "
+#~ "( ). Examples: 5+[qty]*1.50 adds a per-item surcharge to a base fee; "
+#~ "[subtotal]*0.08 charges 8% of the cart subtotal."
+#~ msgstr ""
+#~ "Die Kosten akzeptieren einen festen Betrag (z. B. 12.50) oder eine Formel "
+#~ "aus [qty], [items], [weight], [subtotal], [subtotal_ex] und [volume] mit "
+#~ "+ - * / ( ). Beispiele: 5+[qty]*1.50 ergänzt eine Grundgebühr um einen "
+#~ "Aufschlag pro Artikel; [subtotal]*0.08 berechnet 8 % der Warenkorbsumme."

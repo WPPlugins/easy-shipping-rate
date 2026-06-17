@@ -1,59 +1,102 @@
-=== Easy Shipping for Woocommerce ===
-Contributors: digitcode0
-Donate link: #
-Tags: table rate, table rate shipping, conditional shipping, shipping method, woocommerce shipping, flexible shipping, woocommerce table rate shipping, cart based shipping, weight shipping, weight based shipping, totals based shipping, order based shipping, shipping zones, shipping classes, shipping, free shipping, advanced shipping
-Requires at least: 3.0.1
-Tested up to: 5.7
-Requires PHP: 7.0
+=== Easy Shipping Rate for WooCommerce ===
+Contributors: azouamauriac
+Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
+Requires at least: 4.7.0
+Tested up to: 7.0
+Requires PHP: 7.4
 WC requires at least: 4.0.0
-WC tested up to: 5.3.0
-Stable tag: 1.0.3
+WC tested up to: 10.8
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Easy Shipping for Woocommerce allows you to easily create new shipping methods. It is a very flexible plugin with which you can condition the pricing of your shipping methods.
+Create flexible, conditional WooCommerce shipping methods based on cart total, weight, dimensions, products, location, user role and more.
 
 == Description ==
 
-Flat rate shipping plugin is the most powerful, easy, and flexible shipping plugin for WooCommerce store owners.
+**Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them using flexible conditions that match your exact business rules.
 
-It allows you to create multiple custom flat rate shipping methods based on conditions like a product, country, cart-subtotal, quantity, category, product tag, and user-based shipping method
+Each method supports multiple stacked rules. Choose whether matching rules are **summed**, or whether only the **lowest** or **highest** cost applies — covering everything from simple flat rates to complex table-rate scenarios.
 
+= What you can do =
 
-Easy Shipping for Woocommerce is easy, and flexible shipping plugin for WooCommerce store owners. It's including the following:
-<ul>
-<li>Create multiple custom flat rate shipping methods</li>
-<li>Advanced free shipping configuration</li>
-<li>Free shipping based on customer postcode</li>
-<li>Free shipping based on minimum order</li>
-<li>Advanced free shipping configuration</li>
-<li>Add description to your shipping method that will be display for user</li>
-<li>Set minimum and maximum shipping cost</li>
-<li>Conditional Shipping Cost</li>
-<li>Shipping cost based on cart total and/or weight</li>
-<li>Hide shipping method if user is not logged</li>
-</ul>
+* Set shipping costs based on **cart subtotal, quantity, weight, volume, dimensional weight,** or number of line items.
+* Price rules with **formulas and percentages**: set the cost to `5+[qty]*1.50` or `[subtotal]*0.08` using cart tokens.
+* Target customers by **location** (postcode, city, state, country) or **user role**.
+* Apply rules based on the **products or shipping classes** in the cart.
+* Offer **free shipping** triggered by a minimum order amount, a valid coupon, a specific postcode, or any combination.
+* Display a **free shipping progress bar** ("Spend $X more to unlock free shipping") on the cart page.
+* Set a **minimum and maximum cost** per method.
+* Show customers a custom **description and estimated delivery date** at checkout.
+* Restrict a method to **logged-in users** only.
+* **Pre-select** a default shipping method on the cart page.
+* **Hide all other methods** automatically when free shipping is available.
+* **Schedule** a method with a start and end date.
+* **Import and export** shipping methods as CSV files to copy them between zones or stores.
+
+== Installation ==
+
+1. Make sure WooCommerce is installed and activated.
+2. Upload the plugin files to the `/wp-content/plugins/easy-shipping-rate` directory, or install the plugin through the WordPress Plugins screen directly.
+3. Activate the plugin through the "Plugins" screen in WordPress.
+4. Go to WooCommerce > Settings > Shipping, open a shipping zone and add the "Easy Shipping" method.
+5. Configure the method options and pricing rules, then save.
+
+== Frequently Asked Questions ==
+
+= Does this plugin require WooCommerce? =
+
+Yes. WooCommerce must be installed and active for Easy Shipping Rate to work.
+
+= Where do I configure a shipping method? =
+
+In your WordPress admin, go to WooCommerce > Settings > Shipping, choose a shipping zone, add the "Easy Shipping" method and edit it.
+
+= Can I have several rules on the same method? =
+
+Yes. Each method can contain as many rules as you need. You decide how the matching rules are combined: sum them, keep the lowest cost or keep the highest cost.
+
+= Can I use a formula or a percentage as the cost? =
+
+Yes. The Cost field accepts either a fixed amount (`12.50`) or a formula combining the `[qty]`, `[items]`, `[weight]`, `[subtotal]`, `[subtotal_ex]` and `[volume]` tokens with + - * / and parentheses. For example, `5+[qty]*1.50` charges a base fee plus a per-item surcharge, and `[subtotal]*0.08` charges 8% of the cart subtotal.
+
+= Can I move my methods to another store? =
+
+Yes. Use the Import/Export pages added by the plugin to export your methods to a CSV file and import them into another zone or store.
 
 == Screenshots ==
-1. shipping configuration screen
-2. show shipping in cart
+
+1. Shipping method configuration screen with conditional pricing rules.
+2. Shipping method and estimated delivery shown to the customer in the cart.
 
 == Changelog ==
+
+= 1.1.0 =
+* **Added** formula support in rule costs: combine `[qty]`, `[items]`, `[weight]`, `[subtotal]` and `[volume]` with + - * /, e.g. `5+[qty]*1.50` or `[subtotal]*0.08` for a percentage fee.
+* **Fixed** "Lowest cost" and "Highest cost" rule modes not returning the correct shipping price.
+* **Fixed** WooCommerce compatibility warnings by declaring High-Performance Order Storage (HPOS) and Cart/Checkout Blocks support.
+* **Improved** security: all import/export form inputs are now sanitized and nonce-verified.
+* **Improved** performance: admin scripts and styles load only on shipping settings pages, not site-wide.
+* **Improved** performance: product search in condition rules now uses live AJAX search instead of loading your entire product catalog upfront.
+* **Improved** performance: shipping method settings are cached per request to reduce database queries.
+* **Reduced** plugin size by removing the bundled select2 library and using the version already included with WooCommerce.
+
+= 1.0.4 =
+* Add new rules for applying shipping cost.
+
 = 1.0.3 =
 * Free shipping based on customer postcode.
 
 = 1.0.2 =
-* Conditional Shipping Cost.
+* Conditional shipping cost.
 
 = 1.0.1 =
-* Add more option for free shipping.
-* Shipping can have max amount.
+* Add more options for free shipping.
+* Shipping methods can now have a maximum amount.
 
 = 1.0 =
-* This is first version.
+* First release.
 
 == Feedback ==
 
-We are developing this plugin for you. 
-If you discover a bug, you need a feature or have any idea to, let us know by posting your suggestion on the plugin reviews page
-or you can [write us](mailto:digitcode0@gmail.com "Your Inspiration")
+We are developing this plugin for you. If you find a bug, need a feature, or have any idea, let us know on the plugin support forum or [write to us](mailto:digitcode0@gmail.com).

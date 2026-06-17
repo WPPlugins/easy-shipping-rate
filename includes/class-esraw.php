@@ -139,7 +139,7 @@ class Esraw {
 
 		$plugin_i18n = new Esraw_i18n();
 
-		$this->loader->add_action( 'plugins_loaded', $plugin_i18n, 'load_plugin_textdomain' );
+		$this->loader->add_action( 'init', $plugin_i18n, 'load_plugin_textdomain' );
 
 	}
 
@@ -159,6 +159,12 @@ class Esraw {
 
 		$this->loader->add_action( 'woocommerce_shipping_init', $plugin_admin, 'init_shipping_method' );
 		$this->loader->add_filter( 'woocommerce_shipping_methods', $plugin_admin, 'add_easy_rate_shipping_method' );
+		$this->loader->add_action( 'admin_menu', $plugin_admin, 'add_admin_menu' );
+		$this->loader->add_action( 'woocommerce_shipping_zone_method_deleted', $plugin_admin, 'delete_shipping_conditions', 10, 1 );
+
+		// One-time review prompt after the first shipping rule is saved.
+		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_review_prompt_actions' );
+		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_review_notice' );
 	}
 
 	/**
@@ -173,6 +179,11 @@ class Esraw {
 		$plugin_public = new Esraw_Public( $this->get_plugin_name(), $this->get_version() );
 
 		$this->loader->add_action( 'woocommerce_after_shipping_rate', $plugin_public, 'display_shipping_description_on_cart', 10, 2 );
+		$this->loader->add_filter( 'woocommerce_package_rates', $plugin_public, 'hide_shipping_when_free_is_available', 10, 2 );
+		$this->loader->add_filter( 'woocommerce_shipping_chosen_method', $plugin_public, 'set_default_shipping_method', 99, 2 );
+		// Woocommerce - Cart page notification
+		$this->loader->add_action( 'woocommerce_before_cart_table', $plugin_public, 'display_free_shipping_notification' );
+		$this->loader->add_action( 'woocommerce_before_checkout_form', $plugin_public, 'display_free_shipping_notification' );
 
 	}
 

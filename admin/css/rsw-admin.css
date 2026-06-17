@@ -1,10 +1,123 @@
 /**
- * All of the CSS for your admin-specific functionality should be
- * included in this file.
+ * Admin styles for the Easy Shipping Rate rules table.
+ * Scoped under #esr-woo-table so nothing leaks into other screens.
  */
-.easy_rate_operator_content {
-    display: flex;
+
+#esr-woo-table {
+	--esraw-control-height: 34px;
+	margin-top: 8px;
 }
-.easy_rate_condition_content {
-    display: flex;
+
+/* ---- Table frame ---- */
+
+#esr-woo-table th,
+#esr-woo-table td {
+	padding: 12px 10px;
+	vertical-align: middle;
+}
+
+#esr-woo-table thead th {
+	font-weight: 600;
+}
+
+#esr-woo-table thead th:first-child,
+#esr-woo-table tbody td:first-child {
+	width: 28px;
+	text-align: center;
+}
+
+#esr-woo-table thead th:nth-child(3) {
+	width: 180px;
+}
+
+#esr-woo-table thead th:nth-child(4) {
+	width: 150px;
+}
+
+#esr-woo-table tbody tr:hover {
+	background-color: #f6f7f7;
+}
+
+#esr-woo-table tfoot th {
+	padding: 10px;
+}
+
+#esr-woo-table input[type="checkbox"] {
+	margin: 0;
+}
+
+#esr-woo-table + .description {
+	margin: 10px 0 0;
+}
+
+/* ---- Layout: condition + operator + value on one wrapping line ---- */
+
+#esr-woo-table .easy_rate_condition_content,
+#esr-woo-table .easy_rate_operator_content {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	flex: 1 1 auto;
+}
+
+/* ---- Uniform control height so the row baseline aligns ---- */
+
+#esr-woo-table input[type="text"],
+#esr-woo-table input[type="number"],
+#esr-woo-table select,
+#esr-woo-table .select2-selection--single {
+	height: var(--esraw-control-height);
+	margin: 0;
+}
+
+#esr-woo-table .select2-selection--single .select2-selection__rendered,
+#esr-woo-table .select2-selection--single .select2-selection__arrow {
+	height: calc(var(--esraw-control-height) - 2px);
+	line-height: calc(var(--esraw-control-height) - 2px);
+}
+
+#esr-woo-table .select2-selection--multiple {
+	min-height: var(--esraw-control-height);
+}
+
+/* ---- Control widths ---- */
+
+/* Dropdowns stay compact by default; the condition one gets more room. */
+#esr-woo-table .easy_rate_condition_content .select2-container {
+	flex: 0 1 110px;
+	min-width: 90px;
+	width: auto !important;
+}
+
+#esr-woo-table .easy_rate_condition_content > .select2-container {
+	flex-basis: 190px;
+	min-width: 170px;
+}
+
+/* Multi-selects (shipping classes, roles, products) take the remaining room. */
+#esr-woo-table select[multiple] + .select2-container {
+	flex: 1 1 220px;
+	min-width: 200px;
+}
+
+/* The action-column select fills its cell. */
+#esr-woo-table td > .select2-container {
+	width: 100% !important;
+	min-width: 120px;
+}
+
+#esr-woo-table .easy_rate_operator_content input[type="number"] {
+	width: 100px;
+}
+
+#esr-woo-table .easy_rate_operator_content input[type="text"] {
+	width: 180px;
+}
+
+/* ---- Unit suffix (kg, qty, currency…) ---- */
+
+#esr-woo-table .easy_rate_unit {
+	color: #757575;
+	font-size: 12px;
 }

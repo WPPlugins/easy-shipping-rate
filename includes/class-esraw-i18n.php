@@ -25,8 +25,6 @@
  * @author     DigitCode <digitcode0@gmail.com>
  */
 class Esraw_i18n {
-
-
 	/**
 	 * Load the plugin text domain for translation.
 	 *
@@ -35,13 +33,9 @@ class Esraw_i18n {
 	public function load_plugin_textdomain() {
 
 		load_plugin_textdomain(
-			'esraw',
+			'easy-shipping-rate',
 			false,
 			dirname( dirname( plugin_basename( __FILE__ ) ) ) . '/languages/'
 		);
-
 	}
-
-
-
 }

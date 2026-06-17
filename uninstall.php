@@ -1,31 +1,62 @@
 <?php
-
 /**
- * Fired when the plugin is uninstalled.
+ * Fired when the plugin is uninstalled. Removes every option the plugin
+ * created so no orphaned data is left behind.
  *
- * When populating this file, consider the following flow
- * of control:
- *
- * - This method should be static
- * - Check if the $_REQUEST content actually is the plugin name
- * - Run an admin referrer check to make sure it goes through authentication
- * - Verify the output of $_GET makes sense
- * - Repeat with other user roles. Best directly by using the links/query string parameters.
- * - Repeat things for multisite. Once for a single site in the network, once sitewide.
- *
- * This file may be updated more in future version of the Boilerplate; however, this is the
- * general skeleton and outline for how the file should work.
- *
- * For more information, see the following discussion:
- * https://github.com/tommcfarlin/WordPress-Plugin-Boilerplate/pull/123#issuecomment-28541913
- *
- * @link       #
- * @since      1.0.0
- *
- * @package    Esraw
+ * @package Esraw
  */
 
 // If uninstall not called from WordPress, then exit.
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
+}
+
+/**
+ * Delete all plugin data for the current site — but only if the user opted in
+ * via the "Delete data on uninstall" checkbox in the plugin settings. By
+ * default everything is kept, so an accidental uninstall loses nothing.
+ *
+ * The plugin classes are not loaded during uninstall (and require WooCommerce),
+ * so the 'esraw' method id and option keys are hardcoded here — they mirror
+ * Esraw_Shipping_Easy_Rate::METHOD_ID and ::CONFIG_REMOVE_DATA.
+ */
+function esraw_uninstall_site() {
+	global $wpdb;
+
+	$settings = get_option( 'woocommerce_esraw_settings', array() );
+	if ( ! is_array( $settings ) || ! isset( $settings['config_remove_data_on_uninstall'] ) || 'yes' !== $settings['config_remove_data_on_uninstall'] ) {
+		return;
+	}
+
+	// Direct queries are unavoidable here: there is no WP API to delete options
+	// by pattern, and caching is irrelevant during uninstall.
+
+	// Condition rules: one 'esraw{instance_id}' option per method instance.
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name REGEXP '^esraw[0-9]+$'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+	// Instance settings ('woocommerce_esraw_{instance_id}_settings') and global settings.
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'woocommerce\\_esraw\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	delete_option( 'woocommerce_esraw_settings' );
+	delete_option( 'esraw_review_prompt' );
+
+	// Remove our method rows from WooCommerce zones, so zones don't keep a
+	// broken "missing method" entry. The table may be gone if WooCommerce was
+	// uninstalled first, hence the existence check.
+	$table = $wpdb->prefix . 'woocommerce_shipping_zone_methods';
+	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->delete( $table, array( 'method_id' => 'esraw' ), array( '%s' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	wp_cache_flush();
+}
+
+if ( is_multisite() ) {
+	$esraw_site_ids = get_sites( array( 'fields' => 'ids' ) );
+	foreach ( $esraw_site_ids as $esraw_site_id ) {
+		switch_to_blog( $esraw_site_id );
+		esraw_uninstall_site();
+		restore_current_blog();
+	}
+} else {
+	esraw_uninstall_site();
 }
