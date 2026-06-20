@@ -37,7 +37,14 @@ function esraw_uninstall_site() {
 	// Instance settings ('woocommerce_esraw_{instance_id}_settings') and global settings.
 	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'woocommerce\\_esraw\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	delete_option( 'woocommerce_esraw_settings' );
-	delete_option( 'esraw_review_prompt' );
+	delete_option( 'esraw_review_snooze_until' );
+	delete_option( 'esraw_review_done' );
+	delete_option( 'esraw_inline_delete_uses' );
+	delete_option( 'esraw_usage_consent' );
+	delete_option( 'esraw_notify_pending' );
+	delete_option( 'esraw_notify_installed_sent' );
+	delete_option( 'esraw_consent_snooze_until' );
+	delete_option( 'esraw_consent_declines' );
 
 	// Remove our method rows from WooCommerce zones, so zones don't keep a
 	// broken "missing method" entry. The table may be gone if WooCommerce was

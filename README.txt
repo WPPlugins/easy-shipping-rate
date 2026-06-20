@@ -1,12 +1,13 @@
 === Easy Shipping Rate for WooCommerce ===
 Contributors: azouamauriac
+Donate link: https://www.buymeacoffee.com/azouamauriac
 Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
 Requires at least: 4.7.0
 Tested up to: 7.0
 Requires PHP: 7.4
 WC requires at least: 4.0.0
 WC tested up to: 10.8
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +71,34 @@ Yes. Use the Import/Export pages added by the plugin to export your methods to a
 2. Shipping method and estimated delivery shown to the customer in the cart.
 
 == Changelog ==
+
+= 1.2.0 =
+**Added**
+* Client-side validation of the rules table before saving: flags rows with no condition selected, empty cost fields, and unrecognised formula tokens, and warns when a method has no rules and no free-shipping trigger configured.
+* Confirmation dialog before deleting selected rule rows.
+* Explicit "From" / "To" labels on the numeric range condition inputs.
+* Inactive-method notice shown in the method settings when the current date is outside the configured start/end date range.
+* Live preview of the estimated delivery date as the number of days is entered.
+* "No products found" message in the "Contains product" search dropdown.
+* Plugin-level settings section heading and description, clarifying that those options apply to every shipping zone and method.
+
+**Changed**
+* Clearer rule action labels ("Continue to next rule", "Stop here — use this cost", "Hide this shipping method", "Apply free shipping — stop") with an inline explanation of how rules are evaluated.
+* The Free Shipping section now explains the two ways to offer free shipping, dynamically shows or hides the minimum-amount and related fields based on the selected trigger, and warns when the amount is left at 0.
+* Expanded inline descriptions for the DIM factor, rule calculation mode, minimum/maximum cost, and date-range fields (including the store timezone).
+* Renamed the global "hide other methods" option and clarified that it applies site-wide, across all zones.
+* Import and Export pages now describe what the CSV contains and warn about import side effects.
+* The method title field shows a customer-facing placeholder to encourage a meaningful name.
+* Location condition fields note that matching is case-insensitive and that multiple values are comma-separated.
+* Location condition inputs (zipcode, city, state, country) now fill the column width, aligning with the dropdowns above them.
+* Restyled the admin section titles for a clearer visual hierarchy.
+
+**Fixed**
+* Free shipping settings now initialise correctly on the method settings page.
+* Editing a rule's condition could rewrite the wrong row on methods whose saved rule keys were not sequential.
+* Plugin styles (warnings, notices, labels) failed to load on the settings page once the review prompt had been dismissed.
+* Removed the redundant native tooltip on the Select2 condition/operator/action dropdowns.
+* Admin scripts now enqueue through `admin_enqueue_scripts` with a dedicated, namespaced handle instead of attaching inline code to the shared jQuery handle.
 
 = 1.1.0 =
 * **Added** formula support in rule costs: combine `[qty]`, `[items]`, `[weight]`, `[subtotal]` and `[volume]` with + - * /, e.g. `5+[qty]*1.50` or `[subtotal]*0.08` for a percentage fee.
