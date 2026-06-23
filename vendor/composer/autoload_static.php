@@ -4,9 +4,10 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit8569c9d5389a53ecb3ad71af74a7f263
+class ComposerStaticInitf375ccd473df2e60f373ff3caa746660
 {
     public static $files = array (
+        '8d50dc88e56bace65e1e72f6017983ed' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
         '8513bcbafb6f7df96b03b01ba80a635a' => __DIR__ . '/../..' . '/src/Support/functions.php',
     );
 
@@ -35,14 +36,15 @@ class ComposerStaticInit8569c9d5389a53ecb3ad71af74a7f263
         'EasyShippingRate\\Notifications' => __DIR__ . '/../..' . '/src/Notifications.php',
         'EasyShippingRate\\Plugin' => __DIR__ . '/../..' . '/src/Plugin.php',
         'EasyShippingRate\\ShippingMethod' => __DIR__ . '/../..' . '/src/ShippingMethod.php',
+        'EasyShippingRate\\Uninstaller' => __DIR__ . '/../..' . '/src/Uninstaller.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit8569c9d5389a53ecb3ad71af74a7f263::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit8569c9d5389a53ecb3ad71af74a7f263::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit8569c9d5389a53ecb3ad71af74a7f263::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitf375ccd473df2e60f373ff3caa746660::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitf375ccd473df2e60f373ff3caa746660::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitf375ccd473df2e60f373ff3caa746660::$classMap;
 
         }, null, ClassLoader::class);
     }

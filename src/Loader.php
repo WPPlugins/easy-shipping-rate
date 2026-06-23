@@ -21,7 +21,6 @@ namespace EasyShippingRate;
  *
  * @package    Esraw
  * @subpackage Esraw/includes
- * @author     DigitCode <digitcode0@gmail.com>
  */
 class Loader {
 

@@ -20,7 +20,6 @@ namespace EasyShippingRate;
  * @since      1.0.0
  * @package    Esraw
  * @subpackage Esraw/includes
- * @author     DigitCode <digitcode0@gmail.com>
  */
 class Deactivator {
 
@@ -32,6 +31,6 @@ class Deactivator {
 	 * @since    1.0.0
 	 */
 	public static function deactivate() {
-		Notifications::on_deactivation();
+		// Notifications::on_deactivation();
 	}
 }

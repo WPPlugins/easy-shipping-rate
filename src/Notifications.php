@@ -126,7 +126,7 @@ class Notifications {
 				<div class="esraw-px-6 esraw-py-6 esraw-text-center">
 					<p class="esraw-m-0 esraw-mb-5 esraw-text-sm esraw-leading-relaxed esraw-text-gray-600">
 						<?php
-						esc_html_e( 'May we email the developer when Easy Shipping Rate is installed, activated or deactivated? This helps us understand adoption and guides future free features. We only send the event, the plugin version and the date — no personal data and no site address. You can decline and keep using the plugin, and change this anytime in the settings.', 'easy-shipping-rate' );
+						esc_html_e( 'May we email the developer when Easy Shipping Rate is installed, activated or deactivated? This helps us understand adoption and guides future free features. We only send the event, the plugin version and the date. You can decline and keep using the plugin, and change this anytime in the settings.', 'easy-shipping-rate' );
 						?>
 					</p>
 					<div class="esraw-flex esraw-flex-col esraw-gap-3">

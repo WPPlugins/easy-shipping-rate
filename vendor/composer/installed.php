@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'flinimi/easy-shipping-rate',
-        'pretty_version' => 'v1.2.0',
-        'version' => '1.2.0.0',
-        'reference' => 'dcb8cde0400ffff786eaa5722ac9e151a3f6d4d2',
+        'pretty_version' => 'dev-master',
+        'version' => 'dev-master',
+        'reference' => '944f0d53f479f1e987159434f8ba3596fa76b5aa',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,11 +11,20 @@
     ),
     'versions' => array(
         'flinimi/easy-shipping-rate' => array(
-            'pretty_version' => 'v1.2.0',
-            'version' => '1.2.0.0',
-            'reference' => 'dcb8cde0400ffff786eaa5722ac9e151a3f6d4d2',
+            'pretty_version' => 'dev-master',
+            'version' => 'dev-master',
+            'reference' => '944f0d53f479f1e987159434f8ba3596fa76b5aa',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
+            'aliases' => array(),
+            'dev_requirement' => false,
+        ),
+        'freemius/wordpress-sdk' => array(
+            'pretty_version' => '2.13.2',
+            'version' => '2.13.2.0',
+            'reference' => '20358d1ef8e11ef17038fc9cb8fca6c6a544c519',
+            'type' => 'library',
+            'install_path' => __DIR__ . '/../freemius/wordpress-sdk',
             'aliases' => array(),
             'dev_requirement' => false,
         ),

@@ -22,7 +22,6 @@ use EasyShippingRate\ShippingMethod;
  *
  * @package    Esraw
  * @subpackage Esraw/public
- * @author     DigitCode <digitcode0@gmail.com>
  */
 class Frontend {
 

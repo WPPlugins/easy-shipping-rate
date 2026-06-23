@@ -16,4 +16,5 @@ return array(
     'EasyShippingRate\\Notifications' => $baseDir . '/src/Notifications.php',
     'EasyShippingRate\\Plugin' => $baseDir . '/src/Plugin.php',
     'EasyShippingRate\\ShippingMethod' => $baseDir . '/src/ShippingMethod.php',
+    'EasyShippingRate\\Uninstaller' => $baseDir . '/src/Uninstaller.php',
 );

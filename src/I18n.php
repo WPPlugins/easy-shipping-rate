@@ -24,7 +24,6 @@ namespace EasyShippingRate;
  * @since      1.0.0
  * @package    Esraw
  * @subpackage Esraw/includes
- * @author     DigitCode <digitcode0@gmail.com>
  */
 class I18n {
 	/**

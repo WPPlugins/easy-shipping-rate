@@ -1,5 +1,5 @@
 === Easy Shipping Rate for WooCommerce ===
-Contributors: azouamauriac
+Contributors: azouamauriac, freemius
 Donate link: https://www.buymeacoffee.com/azouamauriac
 Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
 Requires at least: 4.7.0
@@ -7,7 +7,7 @@ Tested up to: 7.0
 Requires PHP: 7.4
 WC requires at least: 4.0.0
 WC tested up to: 10.8
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,6 +16,19 @@ Create flexible, conditional WooCommerce shipping methods based on cart total, w
 == Description ==
 
 **Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them using flexible conditions that match your exact business rules.
+
+= Quick start: your first shipping rate in 2 minutes =
+
+Never set up shipping before? Follow these steps and you are done:
+
+1. **Activate the plugin.** Make sure WooCommerce is active first, then activate Easy Shipping Rate.
+2. **Open your shipping settings.** In the WordPress admin menu, go to **WooCommerce > Settings > Shipping**.
+3. **Pick where you ship.** Click a **shipping zone** (a zone is simply an area you deliver to, like your country). If you have none yet, click **Add zone** and choose your country.
+4. **Add the method.** Inside the zone, click **Add shipping method**, select **Easy Shipping** from the list, and confirm.
+5. **Name it and set a price.** Open the new method, type a name your customers will see (for example "Standard delivery"), and enter an amount in the cost field (for example `5`).
+6. **Save.** Click **Save changes**. Your shipping rate is now live at checkout.
+
+That is all you need for a flat rate. When you want to charge by weight, cart total, location, customer role and more, just add extra rules to the same method — every option is explained on screen and included for free.
 
 Each method supports multiple stacked rules. Choose whether matching rules are **summed**, or whether only the **lowest** or **highest** cost applies — covering everything from simple flat rates to complex table-rate scenarios.
 
@@ -35,13 +48,35 @@ Each method supports multiple stacked rules. Choose whether matching rules are *
 * **Schedule** a method with a start and end date.
 * **Import and export** shipping methods as CSV files to copy them between zones or stores.
 
+= Why choose Easy Shipping Rate? =
+
+Everything above is included for free. Many shipping plugins ship a deliberately limited free version — often only weight or cart-total rules — and lock the rest behind a yearly subscription or sell it as separate paid add-ons. The features most stores actually need are routinely the ones held back.
+
+Easy Shipping Rate takes the opposite approach. There is no Pro tier, no locked rules and no upsell. The following are free here, while they are commonly paid elsewhere:
+
+* **Formula and percentage pricing** — `5+[qty]*1.50` or `[subtotal]*0.08` using cart tokens.
+* **Conditions on quantity, line items, volume, dimensional weight, shipping classes and specific products.**
+* **Location and user-role targeting** — postcode, city, state, country and customer role.
+* **Lowest-cost and highest-cost** rule calculation modes.
+* **Stop** and **cancel** rule actions for full control over rule evaluation.
+* **Free shipping** triggered by a coupon, a postcode, a minimum amount, or a combination.
+* **A free shipping progress bar** on the cart page.
+* **Estimated delivery dates** shown at checkout.
+* **Minimum and maximum cost** caps per method.
+* **CSV import and export** of your methods.
+* **Date scheduling** to switch a method on and off automatically.
+
+Build a simple flat rate in seconds, or a full table-rate matrix with stacked conditional rules — all from one screen, with no code.
+
 == Installation ==
 
 1. Make sure WooCommerce is installed and activated.
-2. Upload the plugin files to the `/wp-content/plugins/easy-shipping-rate` directory, or install the plugin through the WordPress Plugins screen directly.
-3. Activate the plugin through the "Plugins" screen in WordPress.
-4. Go to WooCommerce > Settings > Shipping, open a shipping zone and add the "Easy Shipping" method.
+2. Install Easy Shipping Rate from the **Plugins > Add New** screen in WordPress, or upload the plugin files to the `/wp-content/plugins/easy-shipping-rate` directory.
+3. Activate the plugin through the **Plugins** screen in WordPress.
+4. Go to **WooCommerce > Settings > Shipping**, open a shipping zone and add the **Easy Shipping** method.
 5. Configure the method options and pricing rules, then save.
+
+See the **Quick start** in the Description tab for a step-by-step walkthrough for first-time users.
 
 == Frequently Asked Questions ==
 
@@ -65,6 +100,10 @@ Yes. The Cost field accepts either a fixed amount (`12.50`) or a formula combini
 
 Yes. Use the Import/Export pages added by the plugin to export your methods to a CSV file and import them into another zone or store.
 
+= Is there a Pro version? Are any features locked? =
+
+No. Every feature is available in this free version — there is no Pro tier, no premium add-on and no upsell. Formula pricing, conditional rules, location and user-role targeting, free shipping triggers, the progress bar, estimated delivery dates, cost caps, scheduling and CSV import/export are all included. Features that other shipping plugins commonly reserve for a paid plan are free here.
+
 == Screenshots ==
 
 1. Shipping method configuration screen with conditional pricing rules.
@@ -72,8 +111,14 @@ Yes. Use the Import/Export pages added by the plugin to export your methods to a
 
 == Changelog ==
 
+= 1.2.1 =
+**Changed**
+
+* Reworked the readme for newcomers: added a step-by-step "Quick start" guide for first-time setup, a section summarising the features included for free, and a FAQ entry confirming there is no paid tier. The Installation section was kept alongside the new guide.
+
 = 1.2.0 =
 **Added**
+
 * Client-side validation of the rules table before saving: flags rows with no condition selected, empty cost fields, and unrecognised formula tokens, and warns when a method has no rules and no free-shipping trigger configured.
 * Confirmation dialog before deleting selected rule rows.
 * Explicit "From" / "To" labels on the numeric range condition inputs.
@@ -83,6 +128,7 @@ Yes. Use the Import/Export pages added by the plugin to export your methods to a
 * Plugin-level settings section heading and description, clarifying that those options apply to every shipping zone and method.
 
 **Changed**
+
 * Clearer rule action labels ("Continue to next rule", "Stop here — use this cost", "Hide this shipping method", "Apply free shipping — stop") with an inline explanation of how rules are evaluated.
 * The Free Shipping section now explains the two ways to offer free shipping, dynamically shows or hides the minimum-amount and related fields based on the selected trigger, and warns when the amount is left at 0.
 * Expanded inline descriptions for the DIM factor, rule calculation mode, minimum/maximum cost, and date-range fields (including the store timezone).
@@ -94,6 +140,7 @@ Yes. Use the Import/Export pages added by the plugin to export your methods to a
 * Restyled the admin section titles for a clearer visual hierarchy.
 
 **Fixed**
+
 * Free shipping settings now initialise correctly on the method settings page.
 * Editing a rule's condition could rewrite the wrong row on methods whose saved rule keys were not sequential.
 * Plugin styles (warnings, notices, labels) failed to load on the settings page once the review prompt had been dismissed.
@@ -128,4 +175,4 @@ Yes. Use the Import/Export pages added by the plugin to export your methods to a
 
 == Feedback ==
 
-We are developing this plugin for you. If you find a bug, need a feature, or have any idea, let us know on the plugin support forum or [write to us](mailto:digitcode0@gmail.com).
+We are developing this plugin for you. If you find a bug, need a feature, or have any idea, let us know on the plugin support forum or [write to us](mailto:azouamauriac@gmail.com).
