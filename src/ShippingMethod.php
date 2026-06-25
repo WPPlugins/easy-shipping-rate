@@ -192,7 +192,66 @@ class ShippingMethod extends \WC_Shipping_Method {
 			$this->conditions_options = $clean_conditions;
 		}
 
+		if ( $saved ) {
+			$this->register_translated_strings();
+		}
+
 		return $saved;
+	}
+
+	/**
+	 * Register the per-instance user-entered strings with WPML and Polylang so
+	 * they appear in their respective translation interfaces.
+	 *
+	 * Called after save so the registered values are always up to date. The
+	 * context key includes the instance id to keep instances independent.
+	 */
+	private function register_translated_strings(): void {
+		if ( 0 === $this->instance_id ) {
+			return;
+		}
+		$strings = array(
+			'Method title'        => $this->get_instance_option( self::METHOD_TITLE, '' ),
+			'Method description'  => $this->get_instance_option( self::METHOD_DESCRIPTION, '' ),
+			'Free shipping label' => $this->get_instance_option( self::METHOD_FREE_SHIPPING_LABEL, '' ),
+		);
+		foreach ( $strings as $name => $value ) {
+			if ( '' === $value ) {
+				continue;
+			}
+			$key = sprintf( '%s (instance %d)', $name, $this->instance_id );
+			do_action( 'wpml_register_single_string', 'easy-shipping-rate', $key, $value );
+			if ( function_exists( 'pll_register_string' ) ) {
+				pll_register_string( $key, $value, 'easy-shipping-rate' );
+			}
+		}
+	}
+
+	/**
+	 * Return the WPML/Polylang translation of a stored instance option value.
+	 *
+	 * Falls back to the raw value when neither plugin is active or no translation
+	 * exists for the current language.
+	 *
+	 * @param string $option_key  ShippingMethod::METHOD_* constant.
+	 * @param string $string_name Human-readable name used as the registration key.
+	 * @param string $default     Fallback when the option is empty.
+	 * @return string
+	 */
+	public function get_translated_instance_option( string $option_key, string $string_name, string $default = '' ): string {
+		$value = $this->get_instance_option( $option_key, $default );
+		if ( '' === $value ) {
+			return $default;
+		}
+		$key   = sprintf( '%s (instance %d)', $string_name, $this->instance_id );
+		$value = (string) apply_filters( 'wpml_translate_single_string', $value, 'easy-shipping-rate', $key );
+		if ( function_exists( 'pll__' ) ) {
+			$translated = pll__( $value );
+			if ( '' !== $translated ) {
+				$value = $translated;
+			}
+		}
+		return $value;
 	}
 
 	/**
@@ -891,10 +950,10 @@ endforeach;
 			return;
 		}
 		$cost  = 0;
-		$label = $this->title;
+		$label = $this->get_translated_instance_option( self::METHOD_TITLE, 'Method title', $this->title );
 		if ( $this->is_free_shipping ) {
 			$cost  = 0;
-			$label = $this->get_instance_option( self::METHOD_FREE_SHIPPING_LABEL, $this->title );
+			$label = $this->get_translated_instance_option( self::METHOD_FREE_SHIPPING_LABEL, 'Free shipping label', $this->title );
 		} else {
 			$cost           = $this->get_instance_option( self::METHOD_MINIMUM_COST, 0 );
 			$conditions_ops = $this->conditions_options;
@@ -1027,7 +1086,7 @@ endforeach;
 					} elseif ( 'free_ship' === $condition['action'] ) {
 						$cost          = 0;
 						$matched_costs = array();
-						$label         = $this->get_instance_option( self::METHOD_FREE_SHIPPING_LABEL, $this->title );
+						$label         = $this->get_translated_instance_option( self::METHOD_FREE_SHIPPING_LABEL, 'Free shipping label', $this->title );
 						break;
 					}
 				}
@@ -1193,8 +1252,10 @@ endforeach;
 						userPostcodeField.show();
 					} else {
 						minAmountField.show();
-						ignoreDiscountField.show();
 						freeNotificationField.show();
+						if ( 'either' === $( el ).val() || 'both' === $( el ).val() ) {
+							ignoreDiscountField.show();
+						}
 					}
 				}
 				checkMinAmountWarning();

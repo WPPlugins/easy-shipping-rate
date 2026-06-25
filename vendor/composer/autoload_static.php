@@ -30,6 +30,7 @@ class ComposerStaticInitf375ccd473df2e60f373ff3caa746660
         'EasyShippingRate\\Activator' => __DIR__ . '/../..' . '/src/Activator.php',
         'EasyShippingRate\\Admin\\Admin' => __DIR__ . '/../..' . '/src/Admin/Admin.php',
         'EasyShippingRate\\Deactivator' => __DIR__ . '/../..' . '/src/Deactivator.php',
+        'EasyShippingRate\\Frontend\\Blocks\\FreeShippingNotice' => __DIR__ . '/../..' . '/src/Frontend/Blocks/FreeShippingNotice.php',
         'EasyShippingRate\\Frontend\\Frontend' => __DIR__ . '/../..' . '/src/Frontend/Frontend.php',
         'EasyShippingRate\\I18n' => __DIR__ . '/../..' . '/src/I18n.php',
         'EasyShippingRate\\Loader' => __DIR__ . '/../..' . '/src/Loader.php',

@@ -31,7 +31,7 @@ class Activator {
 	 * @since    1.0.0
 	 */
 	public static function activate() {
-		// Notifications::on_activation();
+		Notifications::on_activation();
 		// A fresh install shows the review prompt again, even if a previous
 		// install was hidden for good by clicking "Leave a review".
 		delete_option( 'esraw_review_done' );

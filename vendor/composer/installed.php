@@ -3,7 +3,7 @@
         'name' => 'flinimi/easy-shipping-rate',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => '944f0d53f479f1e987159434f8ba3596fa76b5aa',
+        'reference' => '39bc6f6a41d94ae9a24684f2bb2f4684f937486b',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'flinimi/easy-shipping-rate' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => '944f0d53f479f1e987159434f8ba3596fa76b5aa',
+            'reference' => '39bc6f6a41d94ae9a24684f2bb2f4684f937486b',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

@@ -1,5 +1,5 @@
 === Easy Shipping Rate for WooCommerce ===
-Contributors: azouamauriac, freemius
+Contributors: azouamauriac
 Donate link: https://www.buymeacoffee.com/azouamauriac
 Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
 Requires at least: 4.7.0
@@ -7,15 +7,26 @@ Tested up to: 7.0
 Requires PHP: 7.4
 WC requires at least: 4.0.0
 WC tested up to: 10.8
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Create flexible, conditional WooCommerce shipping methods based on cart total, weight, dimensions, products, location, user role and more.
+Powerful conditional & table-rate shipping for WooCommerce — by cart total, weight, dimensions, products, location or role. No code, no Pro tier.
 
 == Description ==
 
-**Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them using flexible conditions that match your exact business rules.
+**Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them with flexible conditions that match your exact business rules.
+
+From a simple flat rate to a full table-rate matrix, everything is configured on one screen. And every feature is **free** — there is no Pro tier, no locked rules and no upsell.
+
+= At a glance =
+
+* 🚚 **Conditional & table-rate pricing** by cart total, weight, dimensions, products, location, role and more.
+* 🧮 **Formulas & percentages** in the cost field — `5+[qty]*1.50` or `[subtotal]*0.08`.
+* 🎁 **Free shipping** by minimum amount, coupon, postcode, or any combination.
+* 🛒 **Built for the block editor** — works in the classic cart/checkout *and* the new WooCommerce Cart & Checkout blocks.
+* 🌍 **Multilingual ready** — translate your method names, descriptions and labels with WPML or Polylang.
+* ✅ **HPOS compatible** and **100% free**, with no premium add-ons.
 
 = Quick start: your first shipping rate in 2 minutes =
 
@@ -39,14 +50,22 @@ Each method supports multiple stacked rules. Choose whether matching rules are *
 * Target customers by **location** (postcode, city, state, country) or **user role**.
 * Apply rules based on the **products or shipping classes** in the cart.
 * Offer **free shipping** triggered by a minimum order amount, a valid coupon, a specific postcode, or any combination.
-* Display a **free shipping progress bar** ("Spend $X more to unlock free shipping") on the cart page.
+* Nudge shoppers with a **"Spend $X more to get free shipping"** reminder — on the cart *and* the checkout, in both the classic templates and the WooCommerce blocks.
 * Set a **minimum and maximum cost** per method.
 * Show customers a custom **description and estimated delivery date** at checkout.
+* **Translate** method titles, descriptions and free shipping labels per language with **WPML** or **Polylang**.
 * Restrict a method to **logged-in users** only.
 * **Pre-select** a default shipping method on the cart page.
 * **Hide all other methods** automatically when free shipping is available.
 * **Schedule** a method with a start and end date.
 * **Import and export** shipping methods as CSV files to copy them between zones or stores.
+
+= Works everywhere your store does =
+
+* **WooCommerce Cart & Checkout blocks** — the free shipping reminder and your method details show up in the new block-based pages, not just the classic shortcodes.
+* **Multilingual stores** — names and labels you type are registered for translation, so WPML and Polylang shoppers see them in their own language.
+* **High-Performance Order Storage (HPOS)** and **Cart/Checkout Blocks** compatibility are declared, so WooCommerce never flags the plugin.
+* A **clean settings screen** — sections collapse into tidy toggles and the **Save** button stays in reach while you scroll.
 
 = Why choose Easy Shipping Rate? =
 
@@ -60,7 +79,7 @@ Easy Shipping Rate takes the opposite approach. There is no Pro tier, no locked 
 * **Lowest-cost and highest-cost** rule calculation modes.
 * **Stop** and **cancel** rule actions for full control over rule evaluation.
 * **Free shipping** triggered by a coupon, a postcode, a minimum amount, or a combination.
-* **A free shipping progress bar** on the cart page.
+* **A "Spend more for free shipping" reminder** on the cart and checkout, including the block editor.
 * **Estimated delivery dates** shown at checkout.
 * **Minimum and maximum cost** caps per method.
 * **CSV import and export** of your methods.
@@ -96,6 +115,14 @@ Yes. Each method can contain as many rules as you need. You decide how the match
 
 Yes. The Cost field accepts either a fixed amount (`12.50`) or a formula combining the `[qty]`, `[items]`, `[weight]`, `[subtotal]`, `[subtotal_ex]` and `[volume]` tokens with + - * / and parentheses. For example, `5+[qty]*1.50` charges a base fee plus a per-item surcharge, and `[subtotal]*0.08` charges 8% of the cart subtotal.
 
+= Does it work with the new WooCommerce Cart and Checkout blocks? =
+
+Yes. Easy Shipping Rate supports both the classic cart/checkout pages and the block-based Cart and Checkout. Your method title, description and the "Spend $X more to get free shipping" reminder all appear in the block editor pages.
+
+= Can I translate the method names and labels? =
+
+Yes. The method title, description and free shipping label you enter are registered for translation, so stores using WPML or Polylang can show them in each customer's language. The plugin's own interface is already translated into several languages.
+
 = Can I move my methods to another store? =
 
 Yes. Use the Import/Export pages added by the plugin to export your methods to a CSV file and import them into another zone or store.
@@ -110,6 +137,28 @@ No. Every feature is available in this free version — there is no Pro tier, no
 2. Shipping method and estimated delivery shown to the customer in the cart.
 
 == Changelog ==
+
+= 1.2.2 =
+**Added**
+
+* Shipping method names, descriptions, and free shipping labels can now be translated per language when using WPML or Polylang. Values entered by the store owner are shown to customers in their language automatically.
+* The "Spend X more to get free shipping" message now appears on cart and checkout pages built with the block editor, in addition to the classic templates.
+
+**Fixed**
+
+* The "Spend X more to get free shipping" notification was not appearing on the cart or checkout page even when correctly configured.
+* The "Coupons discounts" option in the free shipping settings is now hidden unless the trigger is set to "Either" or "Both" — it was incorrectly visible when "Minimum amount only" was selected.
+
+= 1.2.2 =
+**Added**
+
+* Shipping method names, descriptions, and free shipping labels can now be translated per language when using WPML or Polylang. Values entered by the store owner are shown to customers in their language automatically.
+* The "Spend X more to get free shipping" message now appears on cart and checkout pages built with the block editor, in addition to the classic templates.
+
+**Fixed**
+
+* The "Spend X more to get free shipping" notification was not appearing on the cart or checkout page even when correctly configured.
+* The "Coupons discounts" option in the free shipping settings is now hidden unless the trigger is set to "Either" or "Both" — it was incorrectly visible when "Minimum amount only" was selected.
 
 = 1.2.1 =
 **Changed**

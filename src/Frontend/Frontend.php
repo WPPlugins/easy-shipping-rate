@@ -58,7 +58,6 @@ class Frontend {
 	 * @param      string $version    The version of this plugin.
 	 */
 	public function __construct( $plugin_name, $version ) {
-
 		$this->plugin_name = $plugin_name;
 		$this->version     = $version;
 	}
@@ -80,7 +79,7 @@ class Frontend {
 
 	public function display_shipping_description_on_cart( $method, $index ) {
 		$easy_shipping        = $this->get_method( $method->get_instance_id() );
-		$description_for_user = $easy_shipping->get_instance_option( ShippingMethod::METHOD_DESCRIPTION, '' );
+		$description_for_user = $easy_shipping->get_translated_instance_option( ShippingMethod::METHOD_DESCRIPTION, 'Method description', '' );
 		$delivery_days        = $easy_shipping->get_option( ShippingMethod::METHOD_ESTIMATED_DELIVERY, '' );
 
 		if ( $description_for_user ) {
@@ -137,29 +136,73 @@ class Frontend {
 		return $method;
 	}
 
-	public function display_free_shipping_notification() {
+	public function display_free_shipping_notification(): void {
+		echo wp_kses_post( $this->free_shipping_notification_html() );
+	}
+
+	/**
+	 * woocommerce_before_cart_table never fires for the Cart block, so we inject here.
+	 * Not applied to woocommerce/checkout: prepending HTML there breaks React hydration.
+	 *
+	 * @param string               $block_content Rendered block HTML.
+	 * @param array<string, mixed> $block         Block data.
+	 * @return string
+	 */
+	public function inject_notification_in_cart_block( string $block_content, array $block ): string {
+		if ( 'woocommerce/cart' !== $block['blockName'] ) {
+			return $block_content;
+		}
+		$html = $this->free_shipping_notification_html();
+		return '' !== $html ? $html . $block_content : $block_content;
+	}
+
+	/**
+	 * Remaining amount before free shipping unlocks, or null when no notice should show.
+	 *
+	 * Shared by the classic templates, the Cart block, and the Checkout block (StoreAPI).
+	 */
+	public function free_shipping_remaining(): ?float {
 		if ( is_null( WC()->cart ) || is_null( WC()->shipping ) ) {
-			return;
+			return null;
 		}
 		$packages = WC()->shipping->get_packages();
 		if ( empty( $packages[0]['rates'] ) ) {
-			return;
+			return null;
 		}
 		$current = WC()->cart->subtotal;
 		foreach ( $packages[0]['rates'] as $id => $shipping_method ) {
-			if ( $shipping_method->get_method_id() === ShippingMethod::METHOD_ID ) {
-				$esraw_meth     = $this->get_method( $shipping_method->get_instance_id() );
-				$can_show_notif = $esraw_meth->get_option( ShippingMethod::METHOD_FREE_NOTIFICATION, false );
-				if ( 'yes' === $can_show_notif ) {
-					$min_amount = $esraw_meth->get_option( ShippingMethod::METHOD_FREE_MIN_AMOUNT, 0 );
-					if ( $current < $min_amount ) {
-						$added_text = '<div class="woocommerce-message">Buy  ' . wc_price( $min_amount - $current ) . ' worth products more to get free shipping<br/>';
-						$return_to  = wc_get_page_permalink( 'shop' );
-						$notice     = sprintf( '%s<a href="%s">%s</a>', $added_text, esc_url( $return_to ), 'Continue shopping</div>' );
-						echo wp_kses_post( $notice );
-					}
-				}
+			if ( $shipping_method->get_method_id() !== ShippingMethod::METHOD_ID ) {
+				continue;
+			}
+			$esraw_meth = $this->get_method( $shipping_method->get_instance_id() );
+			if ( 'yes' !== $esraw_meth->get_instance_option( ShippingMethod::METHOD_FREE_NOTIFICATION, 'no' ) ) {
+				continue;
+			}
+			$min_amount = (float) $esraw_meth->get_instance_option( ShippingMethod::METHOD_FREE_MIN_AMOUNT, 0 );
+			if ( $current < $min_amount ) {
+				return $min_amount - $current;
 			}
 		}
+		return null;
+	}
+
+	/**
+	 * Build the free shipping notification HTML, or return '' when it should not show.
+	 */
+	private function free_shipping_notification_html(): string {
+		$remaining = $this->free_shipping_remaining();
+		if ( is_null( $remaining ) ) {
+			return '';
+		}
+		return sprintf(
+			'<div class="woocommerce-message">%s<br/><a href="%s">%s</a></div>',
+			sprintf(
+				/* translators: %s: formatted price amount */
+				esc_html__( 'Spend %s more to get free shipping', 'easy-shipping-rate' ),
+				wc_price( $remaining )
+			),
+			esc_url( wc_get_page_permalink( 'shop' ) ),
+			esc_html__( 'Continue shopping', 'easy-shipping-rate' )
+		);
 	}
 }

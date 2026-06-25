@@ -394,7 +394,7 @@ class Admin {
 				<?php wp_nonce_field( 'esraw-save-settings', 'esraw_settings_nonce' ); ?>
 				<table class="form-table" role="presentation">
 					<?php echo $method->generate_settings_html( $method->get_form_fields(), false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					<!-- <tr>
+					<tr>
 						<th scope="row">
 							<label for="esraw_usage_consent"><?php esc_html_e( 'Usage notifications', 'easy-shipping-rate' ); ?></label>
 						</th>
@@ -404,7 +404,7 @@ class Admin {
 								<?php esc_html_e( 'Email the developer when the plugin is installed, activated or deactivated.', 'easy-shipping-rate' ); ?>
 							</label>
 						</td>
-					</tr> -->
+					</tr>
 				</table>
 				<?php submit_button( __( 'Save Settings', 'easy-shipping-rate' ) ); ?>
 			</form>

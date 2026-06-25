@@ -10,6 +10,7 @@ return array(
     'EasyShippingRate\\Activator' => $baseDir . '/src/Activator.php',
     'EasyShippingRate\\Admin\\Admin' => $baseDir . '/src/Admin/Admin.php',
     'EasyShippingRate\\Deactivator' => $baseDir . '/src/Deactivator.php',
+    'EasyShippingRate\\Frontend\\Blocks\\FreeShippingNotice' => $baseDir . '/src/Frontend/Blocks/FreeShippingNotice.php',
     'EasyShippingRate\\Frontend\\Frontend' => $baseDir . '/src/Frontend/Frontend.php',
     'EasyShippingRate\\I18n' => $baseDir . '/src/I18n.php',
     'EasyShippingRate\\Loader' => $baseDir . '/src/Loader.php',
