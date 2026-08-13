@@ -6,6 +6,9 @@
 #esr-woo-table {
 	--esraw-control-height: 34px;
 	margin-top: 8px;
+	/* Column widths come from the header row; content never widens a column. */
+	table-layout: fixed;
+	width: 100%;
 }
 
 /* ---- Table frame ---- */
@@ -27,11 +30,15 @@
 }
 
 #esr-woo-table thead th:nth-child(3) {
-	width: 180px;
+	width: 18%;
 }
 
 #esr-woo-table thead th:nth-child(4) {
-	width: 150px;
+	width: 16%;
+}
+
+#esr-woo-table thead th:last-child {
+	width: 70px;
 }
 
 #esr-woo-table tbody tr:hover {
@@ -83,6 +90,37 @@
 
 /* ---- Control widths ---- */
 
+/* WooCommerce forces a large minimum width on the settings-form selects;
+   inside the rules table every control must stay within its column, whether
+   it is a bare select or its selectWoo replacement. */
+#esr-woo-table select,
+#esr-woo-table input[type="text"],
+#esr-woo-table .select2-container {
+	min-width: 0 !important;
+	max-width: 100% !important;
+}
+
+#esr-woo-table td {
+	overflow: hidden;
+}
+
+/* Compact native widths, matching the selectWoo flex sizing below. */
+#esr-woo-table .easy_rate_condition_content > select {
+	width: 220px;
+}
+
+#esr-woo-table select[name*="[operator]"] {
+	width: 100px;
+}
+
+#esr-woo-table select[multiple] {
+	width: 340px;
+}
+
+#esr-woo-table select[name*="[action]"] {
+	width: 100%;
+}
+
 /* Dropdowns stay compact by default; the condition one gets more room. */
 #esr-woo-table .easy_rate_condition_content .select2-container {
 	flex: 0 1 110px;
@@ -95,16 +133,9 @@
 	min-width: 170px;
 }
 
-/* Multi-selects (shipping classes, roles) take the remaining room. */
+/* Multi-selects (shipping classes, roles, products) match the native width. */
 #esr-woo-table select[multiple] + .select2-container {
-	flex: 1 1 220px;
-	min-width: 200px;
-}
-
-/* Product search: match the width of the is/is-not operator dropdown. */
-#esr-woo-table .easy_rate_operator_content .esraw-product-select + .select2-container {
-	flex: 0 1 110px;
-	min-width: 90px;
+	flex: 0 1 340px;
 }
 
 /* The action-column select fills its cell. */

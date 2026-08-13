@@ -32,6 +32,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 	const METHOD_ESTIMATED_DELIVERY  = 'method_estimated_delivery';
 	const METHOD_RULE_CALCULATION    = 'method_rule_calculation';
 	const METHOD_DIM_FACTOR          = 'method_dim_factor';
+	const METHOD_DEBUG               = 'method_debug';
 	const METHOD_ID                  = 'esraw';
 	const CONFIG_HIDE_ALL            = 'config_hide_method';
 	const CONFIG_REMOVE_DATA         = 'config_remove_data_on_uninstall';
@@ -105,6 +106,101 @@ class ShippingMethod extends \WC_Shipping_Method {
 		'cancel'    => 'Hide this shipping method',
 		'free_ship' => 'Apply free shipping — stop',
 	);
+
+	/**
+	 * Ready-made rule sets offered in the "Load a template" dropdown. Values are
+	 * deliberately ordinary (5.00, 50, tier bounds) — they are starting points the
+	 * merchant is expected to adjust, not recommendations.
+	 *
+	 * @return array
+	 */
+	public static function rule_templates() {
+		return array(
+			'flat_rate'         => array(
+				'label' => __( 'Flat rate', 'easy-shipping-rate' ),
+				'rules' => array(
+					array(
+						'condition' => 'subtotal',
+						'operator'  => 'is',
+						'operand1'  => '0',
+						'operand2'  => '',
+						'cost'      => '5.00',
+						'action'    => 'stop',
+					),
+				),
+			),
+			'free_above_amount' => array(
+				'label' => __( 'Free shipping above an amount', 'easy-shipping-rate' ),
+				'rules' => array(
+					array(
+						'condition' => 'subtotal',
+						'operator'  => 'is',
+						'operand1'  => '0',
+						'operand2'  => '50',
+						'cost'      => '5.00',
+						'action'    => 'stop',
+					),
+					array(
+						'condition' => 'subtotal',
+						'operator'  => 'is',
+						'operand1'  => '50',
+						'operand2'  => '',
+						'cost'      => '0',
+						'action'    => 'free_ship',
+					),
+				),
+			),
+			'weight_tiers'      => array(
+				'label' => __( 'Weight-based tiers', 'easy-shipping-rate' ),
+				'rules' => array(
+					array(
+						'condition' => 'weight',
+						'operator'  => 'is',
+						'operand1'  => '0',
+						'operand2'  => '5',
+						'cost'      => '4.90',
+						'action'    => 'stop',
+					),
+					array(
+						'condition' => 'weight',
+						'operator'  => 'is',
+						'operand1'  => '5',
+						'operand2'  => '20',
+						'cost'      => '9.90',
+						'action'    => 'stop',
+					),
+					array(
+						'condition' => 'weight',
+						'operator'  => 'is',
+						'operand1'  => '20',
+						'operand2'  => '',
+						'cost'      => '19.90',
+						'action'    => 'stop',
+					),
+				),
+			),
+			'free_postcodes'    => array(
+				'label' => __( 'Free shipping for specific postcodes', 'easy-shipping-rate' ),
+				'rules' => array(
+					array(
+						'condition' => 'zipcode',
+						'operator'  => 'is',
+						'choices'   => '75001, 75002',
+						'cost'      => '0',
+						'action'    => 'free_ship',
+					),
+					array(
+						'condition' => 'subtotal',
+						'operator'  => 'is',
+						'operand1'  => '0',
+						'operand2'  => '',
+						'cost'      => '5.00',
+						'action'    => 'stop',
+					),
+				),
+			),
+		);
+	}
 
 	/**
 	 * @var mixed
@@ -611,6 +707,14 @@ class ShippingMethod extends \WC_Shipping_Method {
 				'description' => __( 'Used with the "Dimensional weight" condition. Dim. weight = Volume (cm³) ÷ DIM Factor — e.g. 9,000 cm³ ÷ 5,000 = 1.8 kg. Find the value on your carrier\'s rate card. All products must have dimensions set.', 'easy-shipping-rate' ),
 				'desc_tip'    => false,
 			),
+			self::METHOD_DEBUG               => array(
+				'title'       => __( 'Debug mode', 'easy-shipping-rate' ),
+				'type'        => 'checkbox',
+				'default'     => 'no',
+				'label'       => __( 'Show a rule evaluation report on the cart and checkout (administrators only).', 'easy-shipping-rate' ),
+				'description' => __( 'When enabled, administrators see how each rule was evaluated and why this shipping cost was produced. Customers never see it. You can also add ?debug_shipping=1 to the cart or checkout URL to switch it on temporarily and refresh the report.', 'easy-shipping-rate' ),
+				'desc_tip'    => false,
+			),
 		);
 
 		$this->instance_form_fields = $settings;
@@ -694,21 +798,33 @@ class ShippingMethod extends \WC_Shipping_Method {
 			$this->generate_settings_html( $this->get_instance_form_fields() );
 		?>
 			<tr>
-				<td colspan="2" style="padding-left:0;">
-				<h2 style="margin:0 0 12px;"><?php esc_html_e( 'Shipping Rules', 'easy-shipping-rate' ); ?></h2>
+				<td colspan="2" class="esraw-pl-0">
+				<h2 class="esraw-m-0 esraw-mb-3"><?php esc_html_e( 'Shipping Rules', 'easy-shipping-rate' ); ?></h2>
 				<input type="hidden" name="esr_securite_nonce" value="<?php echo esc_attr( wp_create_nonce( 'esr-security' ) ); ?>"/>
-					<table id="esr-woo-table" class="widefat striped">
+					<div id="esraw-template-loader" class="esraw-m-0 esraw-mb-3 esraw-flex esraw-flex-wrap esraw-items-center esraw-gap-2">
+						<label for="esraw-template-select"><?php esc_html_e( 'Load a template:', 'easy-shipping-rate' ); ?></label>
+						<select id="esraw-template-select">
+							<option value=""><?php esc_html_e( 'Choose a starter template…', 'easy-shipping-rate' ); ?></option>
+							<?php foreach ( self::rule_templates() as $template_key => $template ) : ?>
+								<option value="<?php echo esc_attr( $template_key ); ?>"><?php echo esc_html( $template['label'] ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<button type="button" class="button" id="esraw-load-template"><?php esc_html_e( 'Load', 'easy-shipping-rate' ); ?></button>
+						<span class="description"><?php esc_html_e( 'Fills the table with example rules you can adjust before saving. Nothing is saved until you click "Save changes".', 'easy-shipping-rate' ); ?></span>
+					</div>
+					<table id="esr-woo-table" class="widefat striped esraw-w-full esraw-table-fixed">
 						<thead>
 							<tr>
-								<th style="width:28px;">
+								<th>
 									<input type="checkbox" id="esr_remove_all_tr" class="esr_remove_all_tr">
 								</th>
 								<th><?php esc_html_e( 'Condition', 'easy-shipping-rate' ); ?></th>
-								<th style="width:180px;"><?php esc_html_e( 'Cost', 'easy-shipping-rate' ); ?></th>
-								<th style="width:150px;"><?php esc_html_e( 'Action', 'easy-shipping-rate' ); ?></th>
+								<th><?php esc_html_e( 'Cost', 'easy-shipping-rate' ); ?></th>
+								<th><?php esc_html_e( 'Action', 'easy-shipping-rate' ); ?></th>
 								<?php if ( Admin::INLINE_DELETE_ENABLED ) : ?>
-									<th style="width:70px;"><?php esc_html_e( 'Delete', 'easy-shipping-rate' ); ?></th>
+									<th><?php esc_html_e( 'Delete', 'easy-shipping-rate' ); ?></th>
 								<?php endif; ?>
+								<th><span class="screen-reader-text"><?php esc_html_e( 'Row actions', 'easy-shipping-rate' ); ?></span></th>
 							</tr>
 						</thead>
 						<tfoot>
@@ -716,7 +832,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 								<th colspan="2">
 									<a href="#" class="button button-primary" id="esr-insert-new-row"><?php esc_html_e( 'Insert row', 'easy-shipping-rate' ); ?></a>
 								</th>
-								<th colspan="<?php echo Admin::INLINE_DELETE_ENABLED ? 3 : 2; ?>" style="text-align:right;">
+								<th colspan="<?php echo Admin::INLINE_DELETE_ENABLED ? 4 : 3; ?>" class="esraw-text-right">
 									<a href="#" class="button" id="esr-remove-rows"><?php esc_html_e( 'Delete selected', 'easy-shipping-rate' ); ?></a>
 								</th>
 							</tr>
@@ -724,7 +840,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 						<tbody>
 							<?php if ( empty( $this->conditions_options ) ) : ?>
 								<tr class="esr-empty-state">
-									<td colspan="<?php echo Admin::INLINE_DELETE_ENABLED ? 5 : 4; ?>" style="text-align:center;color:#757575;padding:28px 12px;">
+									<td colspan="<?php echo Admin::INLINE_DELETE_ENABLED ? 6 : 5; ?>" class="esraw-py-7 esraw-px-3 esraw-text-center esraw-text-gray-500">
 										<?php esc_html_e( 'No rules yet. Click "Insert row" to add your first rule.', 'easy-shipping-rate' ); ?>
 									</td>
 								</tr>
@@ -824,7 +940,7 @@ endforeach;
 										</div>
 									</td>
 									<td>
-										<input type="text" value="<?php echo esc_attr( $condition['cost'] ); ?>" placeholder="<?php echo esc_attr( '12.50 or 5+[qty]*1.50' ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][cost]" required/>
+										<input type="text" class="esraw-w-full" value="<?php echo esc_attr( $condition['cost'] ); ?>" placeholder="<?php echo esc_attr( '12.50 or 5+[qty]*1.50' ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][cost]" required/>
 									</td>
 									<td>
 										<select id="easy_rate_action_<?php echo esc_attr( $key ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][action]">
@@ -840,6 +956,14 @@ endforeach;
 										<button type="button" class="esr-remove-row" aria-label="<?php esc_attr_e( 'Delete this rule', 'easy-shipping-rate' ); ?>"><span class="dashicons dashicons-trash"></span></button>
 									</td>
 									<?php endif; ?>
+									<td class="esr-row-actions esraw-whitespace-nowrap esraw-text-center">
+										<button type="button" class="esr-duplicate-row esraw-inline-flex esraw-items-center esraw-justify-center esraw-rounded esraw-border-0 esraw-bg-transparent esraw-p-1.5 esraw-cursor-pointer esraw-text-gray-500 hover:esraw-text-brand hover:esraw-bg-gray-100" aria-label="<?php esc_attr_e( 'Duplicate this rule', 'easy-shipping-rate' ); ?>" title="<?php esc_attr_e( 'Duplicate', 'easy-shipping-rate' ); ?>">
+											<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+										</button>
+										<button type="button" class="esr-delete-row esraw-inline-flex esraw-items-center esraw-justify-center esraw-rounded esraw-border-0 esraw-bg-transparent esraw-p-1.5 esraw-cursor-pointer esraw-text-gray-500 hover:esraw-text-red-600 hover:esraw-bg-red-50" aria-label="<?php esc_attr_e( 'Delete this rule', 'easy-shipping-rate' ); ?>" title="<?php esc_attr_e( 'Delete', 'easy-shipping-rate' ); ?>">
+											<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+										</button>
+									</td>
 								</tr>
 							<?php endforeach; ?>
 						</tbody>
@@ -949,18 +1073,27 @@ endforeach;
 		if ( ! $this->is_visible_for_user() ) {
 			return;
 		}
-		$cost  = 0;
-		$label = $this->get_translated_instance_option( self::METHOD_TITLE, 'Method title', $this->title );
+		$collect_debug = $this->debug_is_enabled();
+		$debug_rules   = array();
+		$debug_notes   = array();
+		$cost          = 0;
+		$label         = $this->get_translated_instance_option( self::METHOD_TITLE, 'Method title', $this->title );
 		if ( $this->is_free_shipping ) {
 			$cost  = 0;
 			$label = $this->get_translated_instance_option( self::METHOD_FREE_SHIPPING_LABEL, 'Free shipping label', $this->title );
+			if ( $collect_debug ) {
+				$debug_notes[] = __( 'Free shipping is active — triggered by a coupon, postcode or minimum amount. The pricing rules below were not evaluated.', 'easy-shipping-rate' );
+			}
 		} else {
 			$cost           = $this->get_instance_option( self::METHOD_MINIMUM_COST, 0 );
 			$conditions_ops = $this->conditions_options;
 			$matched_costs  = array();
+			$rule_number    = 0;
 			foreach ( $conditions_ops as $condition_row => $condition ) {
+				++$rule_number;
 				$array_compa    = false;
 				$value_to_check = null;
+				$debug_actual   = '';
 				if ( 'subtotal' === $condition['condition'] ) {
 					$value_to_check = $package['cart_subtotal'];
 				} elseif ( 'subtotal_ex' === $condition['condition'] ) {
@@ -985,6 +1118,7 @@ endforeach;
 				if ( 'contains_shipping_class' === $condition['condition'] ) {
 					$find_ship_class = $this->find_shipping_classes( $package );
 					$array_compa     = true;
+					$debug_actual    = $find_ship_class ? implode( ', ', $find_ship_class ) : '—';
 					if ( array_intersect( $find_ship_class, $condition['choices'] ) ) {
 						$can_get_cost = true;
 					}
@@ -996,14 +1130,16 @@ endforeach;
 						$current_role = 'not_login';
 					}
 
-					$array_compa = true;
+					$array_compa  = true;
+					$debug_actual = implode( ', ', (array) $current_role );
 					if ( array_intersect( $current_role, $condition['choices'] ) ) {
 						$can_get_cost = true;
 					}
 				} elseif ( 'zipcode' === $condition['condition'] ) {
 					$customer_post_code = WC()->customer->get_shipping_postcode();
 
-					$array_compa = true;
+					$array_compa  = true;
+					$debug_actual = $customer_post_code;
 					if ( self::postcode_matches( $customer_post_code, $condition['choices'] ) ) {
 						$can_get_cost = true;
 					}
@@ -1017,7 +1153,8 @@ endforeach;
 						$p_city_slice
 					);
 
-					$array_compa = true;
+					$array_compa  = true;
+					$debug_actual = $customer_city;
 					if ( in_array( strtolower( $customer_city ), $p_city_slice_lower, true ) ) {
 						$can_get_cost = true;
 					}
@@ -1032,6 +1169,7 @@ endforeach;
 							$p_state_slice
 						);
 						$array_compa         = true;  // Flags conditions that use a list of choices instead of operand ranges.
+						$debug_actual        = $customer_state;
 					if ( in_array( strtolower( $customer_state ), $p_state_slice_lower, true ) ) {
 						$can_get_cost = true;
 					}
@@ -1045,43 +1183,69 @@ endforeach;
 						$p_country_slice
 					);
 
-					$array_compa = true;
+					$array_compa  = true;
+					$debug_actual = $customer_country;
 					if ( in_array( strtolower( $customer_country ), $p_country_slice_lower, true ) ) {
 						$can_get_cost = true;
 					}
 				} elseif ( 'contains_product' === $condition['condition'] ) {
-					$cart_items = wc()->cart->get_cart();
+					$cart_items     = wc()->cart->get_cart();
+					$cart_prod_ids  = array();
 					foreach ( $cart_items as $item ) {
 						$product_id = $item['product_id'];
 						if ( isset( $item['variation_id'] ) && ! empty( $item['variation_id'] ) ) {
 							$product_id = $item['variation_id'];
 						}
+						$cart_prod_ids[] = strval( $product_id );
 						if ( in_array( strval( $product_id ), $condition['choices'], true ) ) {
 							$can_get_cost = true;
-							break;
 						}
 					}
-					$array_compa = true;
+					$array_compa  = true;
+					$debug_actual = $cart_prod_ids ? implode( ', ', $cart_prod_ids ) : '—';
 				}
 
 				if ( ! $array_compa ) {
 					if ( ( $condition['operand1'] <= $value_to_check || '' === $condition['operand1'] ) && ( $condition['operand2'] >= $value_to_check || '' === $condition['operand2'] ) ) {
 						$can_get_cost = true;
 					}
+					$debug_actual = self::debug_scalar_actual( $condition['condition'], $value_to_check );
 				}
 
 				if ( 'is_not' === $condition['operator'] ) {
 					$can_get_cost = ! $can_get_cost;
 				}
 
+				$rule_cost = null;
 				if ( $can_get_cost ) {
-					$matched_costs[] = $this->resolve_rule_cost( $condition['cost'], $package );
+					$rule_cost       = $this->resolve_rule_cost( $condition['cost'], $package );
+					$matched_costs[] = $rule_cost;
+				}
+
+				if ( $collect_debug ) {
+					$debug_rules[] = array(
+						'row'     => $rule_number,
+						'label'   => self::condition_human_label( $condition['condition'] ),
+						'test'    => $this->debug_condition_detail( $condition ),
+						'actual'  => (string) $debug_actual,
+						'matched' => (bool) $can_get_cost,
+						'cost'    => $can_get_cost ? wc_price( $rule_cost ) : null,
+						'action'  => isset( $condition['action'] ) ? self::action_human_label( $condition['action'] ) : '',
+					);
 				}
 
 				if ( isset( $condition['action'] ) ) {
 					if ( 'stop' === $condition['action'] ) {
 						break;
 					} elseif ( 'cancel' === $condition['action'] ) {
+						if ( $collect_debug ) {
+							$this->store_debug_report(
+								$debug_rules,
+								$debug_notes,
+								array( 'result' => __( 'This shipping method is hidden by a rule (Hide this shipping method action).', 'easy-shipping-rate' ) ),
+								true
+							);
+						}
 						return null;
 					} elseif ( 'free_ship' === $condition['action'] ) {
 						$cost          = 0;
@@ -1103,9 +1267,19 @@ endforeach;
 				}
 			}
 		}
-		$max_cost = $this->get_instance_option( self::METHOD_MAXIMUM_COST, 0 );
-		if ( ! empty( $max_cost ) && $cost > $max_cost ) {
+		$max_cost     = $this->get_instance_option( self::METHOD_MAXIMUM_COST, 0 );
+		$max_cost_hit = ! empty( $max_cost ) && $cost > $max_cost;
+		if ( $max_cost_hit ) {
 			$cost = $max_cost;
+		}
+
+		if ( $collect_debug ) {
+			$this->store_debug_report(
+				$debug_rules,
+				$debug_notes,
+				$this->build_debug_summary( $cost, isset( $cost_calculation ) ? $cost_calculation : '', isset( $matched_costs ) ? $matched_costs : array(), $max_cost_hit ),
+				false
+			);
 		}
 
 		$rate = array(
@@ -1299,5 +1473,164 @@ endforeach;
 		wp_register_script( 'esraw-method-settings', false, array( 'jquery' ), false, true );
 		wp_enqueue_script( 'esraw-method-settings' );
 		wp_add_inline_script( 'esraw-method-settings', $js );
+	}
+
+	/**
+	 * Human-readable name of a condition value (e.g. "subtotal" → "Subtotal").
+	 *
+	 * @param string $value Stored condition slug.
+	 * @return string
+	 */
+	public static function condition_human_label( $value ) {
+		foreach ( self::CONDITION_CHOICES as $choices ) {
+			$label = array_search( $value, $choices, true );
+			if ( false !== $label ) {
+				return $label;
+			}
+		}
+		return $value;
+	}
+
+	/**
+	 * Human-readable label of a rule action.
+	 *
+	 * @param string $action Stored action slug.
+	 * @return string
+	 */
+	public static function action_human_label( $action ) {
+		return isset( self::CONDITIONS_ACTIONS[ $action ] ) ? self::CONDITIONS_ACTIONS[ $action ] : $action;
+	}
+
+	/**
+	 * Whether an administrator should see the rule evaluation report for this
+	 * method: either its Debug mode is on, or an administrator asked for it with
+	 * ?debug_shipping=1. Everything the report exposes stays admin-only.
+	 *
+	 * @return bool
+	 */
+	public function debug_is_enabled() {
+		// The whole report is an administrator tool: never build or store it for
+		// anyone else, so customer sessions are never touched.
+		if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_woocommerce' ) ) {
+			return false;
+		}
+		if ( 'yes' === $this->get_instance_option( self::METHOD_DEBUG, 'no' ) ) {
+			return true;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, capability-gated display switch.
+		return isset( $_GET['debug_shipping'] );
+	}
+
+	/**
+	 * Unit shown next to a numeric condition value in the debug report.
+	 *
+	 * @param string $type Condition slug.
+	 * @return string
+	 */
+	private static function debug_unit( $type ) {
+		if ( 'subtotal' === $type || 'subtotal_ex' === $type ) {
+			return get_woocommerce_currency_symbol();
+		}
+		if ( 'quantity' === $type || 'cart_line_item' === $type ) {
+			return __( 'items', 'easy-shipping-rate' );
+		}
+		if ( 'weight' === $type || 'dim_weight' === $type ) {
+			return 'kg';
+		}
+		if ( 'volume' === $type ) {
+			return 'cm³';
+		}
+		return '';
+	}
+
+	/**
+	 * Format the actual cart value a numeric condition was tested against.
+	 *
+	 * @param string $type  Condition slug.
+	 * @param mixed  $value Cart value.
+	 * @return string
+	 */
+	private static function debug_scalar_actual( $type, $value ) {
+		if ( is_null( $value ) ) {
+			return '—';
+		}
+		$unit = self::debug_unit( $type );
+		return trim( $value . ' ' . $unit );
+	}
+
+	/**
+	 * Describe what a rule tests, e.g. "is 0 – 50 kg" or "is not one of: FR, ES".
+	 *
+	 * @param array $condition Stored rule.
+	 * @return string
+	 */
+	private function debug_condition_detail( $condition ) {
+		$operator     = ( 'is_not' === $condition['operator'] ) ? __( 'is not', 'easy-shipping-rate' ) : __( 'is', 'easy-shipping-rate' );
+		$type         = $condition['condition'];
+		$choice_types = array( 'contains_shipping_class', 'user_roles', 'zipcode', 'city', 'state', 'country', 'contains_product' );
+
+		if ( in_array( $type, $choice_types, true ) ) {
+			$choices = is_array( $condition['choices'] ) ? implode( ', ', $condition['choices'] ) : $condition['choices'];
+			/* translators: 1: is / is not, 2: list of expected values. */
+			return trim( sprintf( __( '%1$s one of: %2$s', 'easy-shipping-rate' ), $operator, $choices ) );
+		}
+
+		$unit = self::debug_unit( $type );
+		$from = ( '' === $condition['operand1'] || is_null( $condition['operand1'] ) ) ? '−∞' : $condition['operand1'];
+		$to   = ( '' === $condition['operand2'] || is_null( $condition['operand2'] ) ) ? '∞' : $condition['operand2'];
+		return trim( sprintf( '%s %s – %s %s', $operator, $from, $to, $unit ) );
+	}
+
+	/**
+	 * Final-cost summary shown at the bottom of the debug report.
+	 *
+	 * @param float  $cost         Final cost after caps.
+	 * @param string $calculation  Calculation mode used.
+	 * @param array  $matched      Costs that matched.
+	 * @param bool   $max_cost_hit Whether the maximum-cost cap was applied.
+	 * @return array
+	 */
+	private function build_debug_summary( $cost, $calculation, $matched, $max_cost_hit ) {
+		$modes = array(
+			'sum'     => __( 'Sum', 'easy-shipping-rate' ),
+			'lowest'  => __( 'Lowest cost', 'easy-shipping-rate' ),
+			'highest' => __( 'Highest cost', 'easy-shipping-rate' ),
+		);
+		$summary = array(
+			'matched_count' => count( $matched ),
+			'final_cost'    => wc_price( $cost ),
+		);
+		if ( count( $matched ) > 1 ) {
+			$summary['calculation'] = isset( $modes[ $calculation ] ) ? $modes[ $calculation ] : $calculation;
+		}
+		if ( $max_cost_hit ) {
+			$summary['max_cost_hit'] = true;
+		}
+		return $summary;
+	}
+
+	/**
+	 * Save this method's debug report in the customer session so the cart and
+	 * checkout can render it for administrators. Keyed by instance so several
+	 * methods can each keep their own report.
+	 *
+	 * @param array $rules   Per-rule evaluation entries.
+	 * @param array $notes   Free-form notes (e.g. free shipping active).
+	 * @param array $summary Final-cost summary.
+	 * @param bool  $hidden  Whether the method ended up hidden.
+	 */
+	private function store_debug_report( $rules, $notes, $summary, $hidden ) {
+		if ( is_null( WC()->session ) ) {
+			return;
+		}
+		$reports = WC()->session->get( 'esraw_debug_reports', array() );
+		$reports[ (string) $this->get_instance_id() ] = array(
+			'method'  => $this->get_translated_instance_option( self::METHOD_TITLE, 'Method title', $this->title ),
+			'rules'   => $rules,
+			'notes'   => $notes,
+			'summary' => $summary,
+			'hidden'  => (bool) $hidden,
+		);
+		WC()->session->set( 'esraw_debug_reports', $reports );
 	}
 }

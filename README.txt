@@ -2,31 +2,33 @@
 Contributors: azouamauriac
 Donate link: https://www.buymeacoffee.com/azouamauriac
 Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
-Requires at least: 4.7.0
+Requires at least: 5.9
 Tested up to: 7.0
 Requires PHP: 7.4
-WC requires at least: 4.0.0
+WC requires at least: 5.9
 WC tested up to: 10.8
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Powerful conditional & table-rate shipping for WooCommerce — by cart total, weight, dimensions, products, location or role. No code, no Pro tier.
+Powerful conditional & table-rate shipping for WooCommerce — by cart total, weight, dimensions, products, location or role. No code needed.
 
 == Description ==
 
 **Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them with flexible conditions that match your exact business rules.
 
-From a simple flat rate to a full table-rate matrix, everything is configured on one screen. And every feature is **free** — there is no Pro tier, no locked rules and no upsell.
+From a simple flat rate to a full table-rate matrix, everything is configured on one screen — a complete shipping toolbox in a single download.
 
 = At a glance =
 
 * 🚚 **Conditional & table-rate pricing** by cart total, weight, dimensions, products, location, role and more.
 * 🧮 **Formulas & percentages** in the cost field — `5+[qty]*1.50` or `[subtotal]*0.08`.
 * 🎁 **Free shipping** by minimum amount, coupon, postcode, or any combination.
+* ⚡ **One-click starter templates** — load a ready-made rule set and tweak it, instead of starting from a blank table.
+* 🔎 **Built-in debug mode** — see exactly which rule set each shipping cost, right on the cart, without guesswork.
 * 🛒 **Built for the block editor** — works in the classic cart/checkout *and* the new WooCommerce Cart & Checkout blocks.
 * 🌍 **Multilingual ready** — translate your method names, descriptions and labels with WPML or Polylang.
-* ✅ **HPOS compatible** and **100% free**, with no premium add-ons.
+* ✅ **HPOS compatible** and ready to use out of the box — install it and start shipping.
 
 = Quick start: your first shipping rate in 2 minutes =
 
@@ -39,7 +41,7 @@ Never set up shipping before? Follow these steps and you are done:
 5. **Name it and set a price.** Open the new method, type a name your customers will see (for example "Standard delivery"), and enter an amount in the cost field (for example `5`).
 6. **Save.** Click **Save changes**. Your shipping rate is now live at checkout.
 
-That is all you need for a flat rate. When you want to charge by weight, cart total, location, customer role and more, just add extra rules to the same method — every option is explained on screen and included for free.
+That is all you need for a flat rate. When you want to charge by weight, cart total, location, customer role and more, just add extra rules to the same method — every option is explained right on the screen.
 
 Each method supports multiple stacked rules. Choose whether matching rules are **summed**, or whether only the **lowest** or **highest** cost applies — covering everything from simple flat rates to complex table-rate scenarios.
 
@@ -59,19 +61,34 @@ Each method supports multiple stacked rules. Choose whether matching rules are *
 * **Hide all other methods** automatically when free shipping is available.
 * **Schedule** a method with a start and end date.
 * **Import and export** shipping methods as CSV files to copy them between zones or stores.
+* **Load a ready-made template** and duplicate rules to build a full rate table in minutes.
+* **Debug why a rate was charged** with an admin-only report on the cart and checkout.
+
+= Fast to set up, easy to manage =
+
+Building shipping rules should not feel like work. Every part of the interface is designed to get you to a working rate quickly and keep it maintainable as it grows:
+
+* **Start from a template** — a "Load a template" picker fills the table with a ready-made scenario (flat rate, free shipping above an amount, weight-based tiers, free shipping for chosen postcodes) that you can adjust before saving.
+* **Duplicate any rule in one click** — copy a row to build a big table fast, without retyping every condition.
+* **Tidy, collapsible sections** — each group of settings folds behind a toggle, so a long method fits on one screen and nothing gets missed.
+* **Per-row controls** — duplicate or delete a rule right where it sits, with a confirmation before anything is removed.
+* **Distraction-free screens** — on the plugin's own pages you only see the plugin's own messages, not unrelated banners from other extensions.
+
+= Know exactly why a rate was charged (debug mode) =
+
+Turn on **debug mode** for any method and, as an administrator, you get a clear report right on the cart and checkout showing **every rule that was evaluated**, whether it matched, the cart value it was tested against, and the resulting cost — plus the final calculation. Customers never see it. It turns "why is shipping $12 here?" into a two-second answer, and you can switch it on temporarily by adding `?debug_shipping=1` to the cart URL. No other free shipping plugin makes troubleshooting this easy.
 
 = Works everywhere your store does =
 
 * **WooCommerce Cart & Checkout blocks** — the free shipping reminder and your method details show up in the new block-based pages, not just the classic shortcodes.
 * **Multilingual stores** — names and labels you type are registered for translation, so WPML and Polylang shoppers see them in their own language.
 * **High-Performance Order Storage (HPOS)** and **Cart/Checkout Blocks** compatibility are declared, so WooCommerce never flags the plugin.
-* A **clean settings screen** — sections collapse into tidy toggles and the **Save** button stays in reach while you scroll.
 
 = Why choose Easy Shipping Rate? =
 
-Everything above is included for free. Many shipping plugins ship a deliberately limited free version — often only weight or cart-total rules — and lock the rest behind a yearly subscription or sell it as separate paid add-ons. The features most stores actually need are routinely the ones held back.
+Many shipping plugins ship a deliberately limited base version — often only weight or cart-total rules — and spread everything else across a yearly subscription or a collection of separate add-ons. The features most stores actually need are routinely the ones you have to go looking for.
 
-Easy Shipping Rate takes the opposite approach. There is no Pro tier, no locked rules and no upsell. The following are free here, while they are commonly paid elsewhere:
+Easy Shipping Rate puts the essentials and the advanced tools in the same download. All of the following work as soon as you install the plugin, while they commonly cost extra elsewhere:
 
 * **Formula and percentage pricing** — `5+[qty]*1.50` or `[subtotal]*0.08` using cart tokens.
 * **Conditions on quantity, line items, volume, dimensional weight, shipping classes and specific products.**
@@ -84,6 +101,8 @@ Easy Shipping Rate takes the opposite approach. There is no Pro tier, no locked 
 * **Minimum and maximum cost** caps per method.
 * **CSV import and export** of your methods.
 * **Date scheduling** to switch a method on and off automatically.
+* **One-click starter templates** and **rule duplication** to build tables fast.
+* **A built-in debug report** that shows why each shipping cost was produced — an admin-only troubleshooting tool other plugins simply do not offer.
 
 Build a simple flat rate in seconds, or a full table-rate matrix with stacked conditional rules — all from one screen, with no code.
 
@@ -127,27 +146,44 @@ Yes. The method title, description and free shipping label you enter are registe
 
 Yes. Use the Import/Export pages added by the plugin to export your methods to a CSV file and import them into another zone or store.
 
-= Is there a Pro version? Are any features locked? =
+= How do I start quickly without building rules from scratch? =
 
-No. Every feature is available in this free version — there is no Pro tier, no premium add-on and no upsell. Formula pricing, conditional rules, location and user-role targeting, free shipping triggers, the progress bar, estimated delivery dates, cost caps, scheduling and CSV import/export are all included. Features that other shipping plugins commonly reserve for a paid plan are free here.
+Open a method and use the **"Load a template"** picker above the rules table. Pick a ready-made scenario — flat rate, free shipping above an amount, weight-based tiers, or free shipping for specific postcodes — and it fills the table with example rules you can adjust before saving. You can also duplicate any existing rule in one click to build a bigger table fast.
+
+= A shipping cost looks wrong. How do I find out why? =
+
+Switch on **Debug mode** in the method's Advanced Options. As an administrator you then see a report on the cart and checkout listing every rule that was evaluated, whether it matched, the cart value it was tested against, and the resulting cost — so you can see exactly how the final price was reached. Customers never see this report. You can also add `?debug_shipping=1` to the cart URL to switch it on temporarily.
+
+= What is included in the plugin? =
+
+Everything documented on this page works as soon as you install the plugin from WordPress.org: formula pricing, conditional rules, location and user-role targeting, free shipping triggers, the progress bar, estimated delivery dates, cost caps, scheduling, CSV import/export, starter templates, rule duplication and the admin-only debug report. There are no separate add-ons to hunt down — one download covers it all, including capabilities that other shipping plugins commonly reserve for a paid plan.
 
 == Screenshots ==
 
-1. Shipping method configuration screen with conditional pricing rules.
-2. Shipping method and estimated delivery shown to the customer in the cart.
+1. Build conditional pricing rules on one screen, with no code.
+2. Free shipping triggered by a minimum amount, a coupon or a postcode.
+3. What the customer sees: your method, its cost and the free shipping reminder.
+4. Cost caps, estimated delivery, rule calculation mode and the debug report.
+5. Name, description and schedule for the method shown at checkout.
+6. Adding the method to any WooCommerce shipping zone.
 
 == Changelog ==
 
-= 1.2.2 =
+= 1.3.0 =
 **Added**
 
-* Shipping method names, descriptions, and free shipping labels can now be translated per language when using WPML or Polylang. Values entered by the store owner are shown to customers in their language automatically.
-* The "Spend X more to get free shipping" message now appears on cart and checkout pages built with the block editor, in addition to the classic templates.
+* Starter rule templates: a "Load a template" dropdown above the rules table fills it with ready-made example rules (flat rate, free shipping above an amount, weight-based tiers, free shipping for specific postcodes). Values can be adjusted before saving, and a confirmation is asked before replacing existing rules.
+* The method settings page is now organized in collapsible sections: a checkbox next to each section title shows or hides its content, keeping the page short. "General Settings" starts open, the other sections start collapsed.
+* Each rule row now has its own duplicate and delete buttons. Duplicating inserts a copy right below with the action reset to "Continue to next rule" for review; deleting asks for confirmation first.
+* Debug mode per method: when switched on, administrators see a report on the cart and checkout showing each rule that was evaluated, whether it matched, the cart value it was tested against, and the resulting cost. Customers never see it. Administrators can also add ?debug_shipping=1 to the cart or checkout URL to switch it on temporarily.
+
+**Changed**
+
+* The rules table now always fits the width of the screen: compact dropdowns, balanced column widths, and fields that stay inside their column instead of overflowing into the next one.
 
 **Fixed**
 
-* The "Spend X more to get free shipping" notification was not appearing on the cart or checkout page even when correctly configured.
-* The "Coupons discounts" option in the free shipping settings is now hidden unless the trigger is set to "Either" or "Both" — it was incorrectly visible when "Minimum amount only" was selected.
+* The "No rules yet" placeholder comes back when the last rule row is deleted, whatever deletion path is used.
 
 = 1.2.2 =
 **Added**
@@ -163,7 +199,7 @@ No. Every feature is available in this free version — there is no Pro tier, no
 = 1.2.1 =
 **Changed**
 
-* Reworked the readme for newcomers: added a step-by-step "Quick start" guide for first-time setup, a section summarising the features included for free, and a FAQ entry confirming there is no paid tier. The Installation section was kept alongside the new guide.
+* Reworked the readme for newcomers: added a step-by-step "Quick start" guide for first-time setup, a section summarising everything the plugin includes, and a FAQ entry listing what you get out of the box. The Installation section was kept alongside the new guide.
 
 = 1.2.0 =
 **Added**

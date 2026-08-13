@@ -15,6 +15,13 @@ namespace EasyShippingRate;
 
 class Notifications {
 
+	/**
+	 * Master switch for the whole lifecycle-notification feature. Off for now:
+	 * no consent modal, no settings checkbox, no emails. Flip to true to bring
+	 * everything back — the code stays in place.
+	 */
+	const ENABLED = false;
+
 	const CONSENT_OPTION  = 'esraw_usage_consent';
 	const PENDING_OPTION  = 'esraw_notify_pending';
 	const INSTALLED_FLAG  = 'esraw_notify_installed_sent';
@@ -26,6 +33,9 @@ class Notifications {
 	const MAX_DECLINES = 2;
 
 	public static function on_activation() {
+		if ( ! self::ENABLED ) {
+			return;
+		}
 		// Defer the email: consent may not be granted yet. flush_pending() sends it.
 		$event = get_option( self::INSTALLED_FLAG ) ? 'activated' : 'installed';
 		update_option( self::PENDING_OPTION, $event );
@@ -39,6 +49,9 @@ class Notifications {
 	}
 
 	public static function on_deactivation() {
+		if ( ! self::ENABLED ) {
+			return;
+		}
 		// Send now: the plugin will not run again to send it later.
 		if ( 'yes' === get_option( self::CONSENT_OPTION ) ) {
 			self::send( 'deactivated' );
@@ -46,6 +59,9 @@ class Notifications {
 	}
 
 	public static function handle_consent_action() {
+		if ( ! self::ENABLED ) {
+			return;
+		}
 		if ( ! isset( $_GET['esraw_consent'] ) ) {
 			return;
 		}
@@ -81,6 +97,9 @@ class Notifications {
 	}
 
 	public static function flush_pending() {
+		if ( ! self::ENABLED ) {
+			return;
+		}
 		if ( 'yes' !== get_option( self::CONSENT_OPTION ) ) {
 			return;
 		}
@@ -144,6 +163,9 @@ class Notifications {
 	}
 
 	private static function should_ask_consent() {
+		if ( ! self::ENABLED ) {
+			return false;
+		}
 		if ( ! current_user_can( 'manage_options' ) || false !== get_option( self::CONSENT_OPTION ) ) {
 			return false;
 		}

@@ -140,6 +140,8 @@ class Plugin {
 		$this->loader->add_action( 'admin_menu', $plugin_admin, 'add_admin_menu' );
 		$this->loader->add_action( 'woocommerce_shipping_zone_method_deleted', $plugin_admin, 'delete_shipping_conditions', 10, 1 );
 		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_delete_blocked_notice' );
+		// On the plugin's own screens, notices from other plugins are hidden so only ours show.
+		$this->loader->add_action( 'in_admin_header', $plugin_admin, 'remove_foreign_admin_notices', 100 );
 
 		// Review prompt shown on every plugin screen until snoozed via "No thanks".
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_review_prompt_actions' );
@@ -166,6 +168,13 @@ class Plugin {
 		$this->loader->add_action( 'woocommerce_before_checkout_form', $plugin_public, 'display_free_shipping_notification' );
 		// Gutenberg WooCommerce Cart block — classic hooks never fire there.
 		$this->loader->add_filter( 'render_block', $plugin_public, 'inject_notification_in_cart_block', 10, 2 );
+
+		// Per-method debug report (administrators only).
+		$this->loader->add_action( 'wp_enqueue_scripts', $plugin_public, 'enqueue_debug_assets' );
+		$this->loader->add_filter( 'woocommerce_cart_shipping_packages', $plugin_public, 'refresh_shipping_for_debug' );
+		$this->loader->add_action( 'woocommerce_before_cart_table', $plugin_public, 'display_debug_report' );
+		$this->loader->add_action( 'woocommerce_before_checkout_form', $plugin_public, 'display_debug_report' );
+		$this->loader->add_filter( 'render_block', $plugin_public, 'inject_debug_in_cart_block', 10, 2 );
 	}
 
 	/**

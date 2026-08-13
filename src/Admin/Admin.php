@@ -97,7 +97,8 @@ class Admin {
 		}
 
 		// Depend on WooCommerce's bundled selectWoo rather than shipping a duplicate select2.
-		wp_enqueue_script( $this->plugin_name, ESRAW_URL . 'src/Admin/js/esraw-admin.js', array( 'jquery', 'selectWoo' ), $this->version, false );
+		// wp-hooks is needed to unhook WooCommerce's marketplace suggestions on our method page.
+		wp_enqueue_script( $this->plugin_name, ESRAW_URL . 'src/Admin/js/esraw-admin.js', array( 'jquery', 'selectWoo', 'wp-hooks' ), $this->version, false );
 
 		$data = array(
 			'esraw_condition_choices'  => ShippingMethod::CONDITION_CHOICES,
@@ -106,6 +107,9 @@ class Admin {
 			'esraw_currency_symbol'    => get_woocommerce_currency_symbol(),
 			'esraw_ship_classes_array' => ShippingMethod::ship_classes_select_field(),
 			'esraw_user_roles'         => get_user_roles(),
+			'esraw_rule_templates'     => ShippingMethod::rule_templates(),
+			// On our method's page, WooCommerce's own extension suggestions are hidden.
+			'is_own_method_page'       => $this->is_own_method_instance_page(),
 			// Product search uses WC's native AJAX endpoint — no full product list needed.
 			'ajax_url'                 => admin_url( 'admin-ajax.php' ),
 			'search_products_nonce'    => wp_create_nonce( 'search-products' ),
@@ -171,6 +175,21 @@ class Admin {
 			</p>
 		</div>
 		<?php
+	}
+
+	/**
+	 * On the plugin's own screens, hide admin notices coming from other plugins
+	 * or themes so the merchant only sees messages relevant to what they are
+	 * configuring. Runs just before WordPress prints the notices; every other
+	 * admin page is left untouched.
+	 */
+	public function remove_foreign_admin_notices() {
+		if ( ! $this->is_esraw_notice_scope() ) {
+			return;
+		}
+		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices' ) as $hook ) {
+			$this->remove_foreign_notice_callbacks( $hook );
+		}
 	}
 
 	/**
@@ -368,10 +387,12 @@ class Admin {
 
 		if ( isset( $_POST['esraw_settings_nonce'] ) && wp_verify_nonce( sanitize_key( wp_unslash( $_POST['esraw_settings_nonce'] ) ), 'esraw-save-settings' ) ) {
 			$method->process_admin_options();
-			$consent = isset( $_POST['esraw_usage_consent'] ) ? 'yes' : 'no';
-			update_option( Notifications::CONSENT_OPTION, $consent );
-			if ( 'no' === $consent ) {
-				delete_option( Notifications::PENDING_OPTION );
+			if ( Notifications::ENABLED ) {
+				$consent = isset( $_POST['esraw_usage_consent'] ) ? 'yes' : 'no';
+				update_option( Notifications::CONSENT_OPTION, $consent );
+				if ( 'no' === $consent ) {
+					delete_option( Notifications::PENDING_OPTION );
+				}
 			}
 			$saved = true;
 		}
@@ -394,17 +415,19 @@ class Admin {
 				<?php wp_nonce_field( 'esraw-save-settings', 'esraw_settings_nonce' ); ?>
 				<table class="form-table" role="presentation">
 					<?php echo $method->generate_settings_html( $method->get_form_fields(), false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					<tr>
-						<th scope="row">
-							<label for="esraw_usage_consent"><?php esc_html_e( 'Usage notifications', 'easy-shipping-rate' ); ?></label>
-						</th>
-						<td>
-							<label for="esraw_usage_consent">
-								<input type="checkbox" name="esraw_usage_consent" id="esraw_usage_consent" value="1" <?php checked( 'yes', get_option( Notifications::CONSENT_OPTION ) ); ?>>
-								<?php esc_html_e( 'Email the developer when the plugin is installed, activated or deactivated.', 'easy-shipping-rate' ); ?>
-							</label>
-						</td>
-					</tr>
+					<?php if ( Notifications::ENABLED ) : ?>
+						<tr>
+							<th scope="row">
+								<label for="esraw_usage_consent"><?php esc_html_e( 'Usage notifications', 'easy-shipping-rate' ); ?></label>
+							</th>
+							<td>
+								<label for="esraw_usage_consent">
+									<input type="checkbox" name="esraw_usage_consent" id="esraw_usage_consent" value="1" <?php checked( 'yes', get_option( Notifications::CONSENT_OPTION ) ); ?>>
+									<?php esc_html_e( 'Email the developer when the plugin is installed, activated or deactivated.', 'easy-shipping-rate' ); ?>
+								</label>
+							</td>
+						</tr>
+					<?php endif; ?>
 				</table>
 				<?php submit_button( __( 'Save Settings', 'easy-shipping-rate' ) ); ?>
 			</form>
@@ -528,7 +551,7 @@ class Admin {
 							<?php else : ?>
 								<select multiple name="esraw_shipping_export_field[]" id="esraw_shipping_export_field"
 										size="<?php echo esc_attr( min( count( $methods ), 8 ) ); ?>"
-										style="min-width:260px;">
+										class="esraw-min-w-[260px]">
 									<?php foreach ( $methods as $key => $method ) : ?>
 										<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $method ); ?></option>
 									<?php endforeach; ?>
@@ -564,7 +587,7 @@ class Admin {
 							<?php else : ?>
 								<select multiple name="esraw_shipping_zones_import[]" id="esraw_shipping_zones_import"
 										size="<?php echo esc_attr( min( count( $zones ), 8 ) ); ?>"
-										style="min-width:260px;">
+										class="esraw-min-w-[260px]">
 									<?php foreach ( $zones as $key => $zone ) : ?>
 										<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $zone ); ?></option>
 									<?php endforeach; ?>
@@ -598,5 +621,83 @@ class Admin {
 	 */
 	public function delete_shipping_conditions( $instance_id ) {
 		delete_option( ShippingMethod::METHOD_ID . $instance_id );
+	}
+
+	/**
+	 * Screens where only this plugin's notices should appear: its own admin
+	 * pages, and the WooCommerce shipping settings only when the method being
+	 * edited is ours — the rest of the WooCommerce settings is shared territory
+	 * and is not filtered.
+	 *
+	 * @return bool
+	 */
+	private function is_esraw_notice_scope() {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return false;
+		}
+		if ( false !== strpos( $screen->id, 'easy_shipping_rate' ) || false !== strpos( $screen->id, 'easy-shipping-import-export' ) ) {
+			return true;
+		}
+		return 'woocommerce_page_wc-settings' === $screen->id && $this->is_own_method_instance_page();
+	}
+
+	/**
+	 * Whether the request is the WooCommerce shipping settings screen editing an
+	 * instance of this plugin's method (tab=shipping with our instance_id).
+	 *
+	 * @return bool
+	 */
+	private function is_own_method_instance_page() {
+		if ( ! class_exists( 'WC_Shipping_Zones' ) ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check to scope display.
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check to scope display.
+		$instance_id = isset( $_GET['instance_id'] ) ? absint( wp_unslash( $_GET['instance_id'] ) ) : 0;
+		if ( 'shipping' !== $tab || ! $instance_id ) {
+			return false;
+		}
+		$method = \WC_Shipping_Zones::get_shipping_method( $instance_id );
+		return $method && ShippingMethod::METHOD_ID === $method->id;
+	}
+
+	/**
+	 * Drop every callback attached to the given notice hook that does not belong
+	 * to this plugin.
+	 *
+	 * @param string $hook Notice hook name.
+	 */
+	private function remove_foreign_notice_callbacks( $hook ) {
+		global $wp_filter;
+		if ( ! isset( $wp_filter[ $hook ] ) ) {
+			return;
+		}
+		foreach ( $wp_filter[ $hook ]->callbacks as $priority => $callbacks ) {
+			foreach ( $callbacks as $id => $callback ) {
+				if ( ! $this->is_plugin_callback( $callback['function'] ) ) {
+					unset( $wp_filter[ $hook ]->callbacks[ $priority ][ $id ] );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Whether a hook callback belongs to this plugin. Closures and other
+	 * unattributable callables are treated as foreign.
+	 *
+	 * @param mixed $callback Registered hook callback.
+	 * @return bool
+	 */
+	private function is_plugin_callback( $callback ) {
+		if ( is_array( $callback ) && isset( $callback[0] ) ) {
+			$holder = is_object( $callback[0] ) ? get_class( $callback[0] ) : (string) $callback[0];
+			return 0 === strpos( $holder, 'EasyShippingRate\\' );
+		}
+		if ( is_string( $callback ) ) {
+			return 0 === strpos( $callback, 'EasyShippingRate\\' ) || 0 === strpos( $callback, 'esraw_' );
+		}
+		return false;
 	}
 }
