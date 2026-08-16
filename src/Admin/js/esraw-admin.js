@@ -29,9 +29,51 @@
 		});
 	}
 
+	function escape_html(text) {
+		return $('<span>').text(text == null ? '' : text).html();
+	}
+
+	// Shown in place of the unit when the store has no weight or dimension unit.
+	function missing_unit_notice() {
+		return '<span class="esraw-text-[10px] esraw-text-red-600">' + escape_html(esr_vars.esraw_missing_unit) + '</span>';
+	}
+
+	// Turns the "(Pro)" marker of a locked choice into a link to the plans page,
+	// so the merchant can act on it instead of only seeing what is missing.
+	function pro_marker_template(state) {
+		var pro_label = esr_vars.esraw_pro_label || 'Pro';
+		var suffix = ' (' + pro_label + ')';
+
+		if (!state.element || !$(state.element).data('pro') || !esr_vars.esraw_pro_url) {
+			return escape_html(state.text);
+		}
+
+		var name = state.text.slice(-suffix.length) === suffix ? state.text.slice(0, -suffix.length) : state.text;
+
+		return escape_html(name) +
+			' <a class="esraw-pro-link esraw-text-brand esraw-underline esraw-cursor-pointer" href="' + escape_html(esr_vars.esraw_pro_url) + '" target="_blank" rel="noopener">(' + escape_html(pro_label) + ')</a>';
+	}
+
+	// The link lives inside a disabled option, so the click must never reach
+	// selectWoo's own result handling.
+	$(document).on('mousedown mouseup', '.esraw-pro-link', function (e) {
+		e.stopPropagation();
+	});
+	$(document).on('click', '.esraw-pro-link', function (e) {
+		e.preventDefault();
+		e.stopPropagation();
+		window.open(this.href, '_blank', 'noopener');
+	});
+
 	function init_selects() {
-		apply_selectwoo($('#esr-woo-table select:not([multiple])'), { minimumResultsForSearch: 10, width: '100%' });
-		apply_selectwoo($('#esr-woo-table select[multiple]').not('.esraw-product-select'), { minimumResultsForSearch: 2, width: '100%' });
+		apply_selectwoo($('#esr-woo-table select:not([multiple])'), {
+			minimumResultsForSearch: 10,
+			width: '100%',
+			templateResult: pro_marker_template,
+			templateSelection: function (state) { return escape_html(state.text); },
+			escapeMarkup: function (markup) { return markup; }
+		});
+		apply_selectwoo($('#esr-woo-table select[multiple]').not('.esraw-product-select, .esraw-category-select, .esraw-tag-select'), { minimumResultsForSearch: 2, width: '100%' });
 	}
 
 	// Uses WC's built-in AJAX endpoint so we don't need a custom handler or a full product list upfront.
@@ -64,6 +106,49 @@
 			placeholder: esr_vars.search_products_placeholder || 'Search products…',
 			width: 'resolve'
 		});
+	}
+
+	// Category and tag options are loaded on demand through WooCommerce's own
+	// taxonomy search endpoints, so no full term list is ever printed upfront.
+	function init_taxonomy_select($elements, action, security, extraData, noResultsText) {
+		apply_selectwoo($elements, {
+			ajax: {
+				url: esr_vars.ajax_url,
+				dataType: 'json',
+				delay: 250,
+				data: function (params) {
+					return $.extend({ term: params.term || '', action: action, security: security }, extraData || {});
+				},
+				processResults: function (data) {
+					return {
+						results: $.map(data, function (value, id) {
+							var text = (value && typeof value === 'object') ? (value.formatted_name || value.name) : value;
+							return { id: id, text: text };
+						})
+					};
+				},
+				cache: true
+			},
+			language: { noResults: function () { return noResultsText; } },
+			minimumInputLength: 2,
+			width: 'resolve'
+		});
+	}
+
+	function init_category_selects() {
+		init_taxonomy_select($('.esraw-category-select'), 'woocommerce_json_search_categories', esr_vars.search_categories_nonce, {}, 'No categories found');
+	}
+
+	function init_tag_selects() {
+		init_taxonomy_select($('.esraw-tag-select'), 'woocommerce_json_search_taxonomy_terms', esr_vars.search_taxonomy_nonce, { taxonomy: 'product_tag' }, 'No tags found');
+	}
+
+	// Runs every enhancer needed by the rules table in one call.
+	function init_choice_selects() {
+		init_selects();
+		init_product_selects();
+		init_category_selects();
+		init_tag_selects();
 	}
 
 	// Shows warnings without blocking save — WC's modal AJAX submit can't be reliably prevented.
@@ -137,8 +222,7 @@
 				let condition_val = $(this).val();
 				let add_for_calcul = create_operators(key, condition_val);
 				$('#easy_rate_operator_content_' + key).html(add_for_calcul);
-				init_selects();
-				init_product_selects();
+				init_choice_selects();
 			});
 		});
 
@@ -217,8 +301,7 @@
 		function bind_condition_change(key) {
 			$('#easy_rate_condition_' + key).on('change', function () {
 				$('#easy_rate_operator_content_' + key).html(create_operators(key, $(this).val()));
-				init_selects();
-				init_product_selects();
+				init_choice_selects();
 			});
 		}
 
@@ -259,9 +342,9 @@
 			var $sourceChoicesSelect = $row.find('select[name*="[choices]"]');
 			if ($sourceChoicesSelect.length) {
 				var $newChoicesSelect = $newRow.find('select[name*="[choices]"]');
-				if ($newChoicesSelect.hasClass('esraw-product-select')) {
-					// Product options are AJAX-loaded, so the copy needs the
-					// selected ones recreated with their labels.
+				if ($newChoicesSelect.is('.esraw-product-select, .esraw-category-select, .esraw-tag-select')) {
+					// Product, category and tag options are AJAX-loaded, so the
+					// copy needs the selected ones recreated with their labels.
 					$sourceChoicesSelect.find('option:selected').each(function () {
 						$newChoicesSelect.append(new Option($(this).text(), this.value, true, true));
 					});
@@ -271,8 +354,7 @@
 			}
 
 			bind_condition_change(newKey);
-			init_selects();
-			init_product_selects();
+			init_choice_selects();
 		});
 
 		$("#esr-woo-table").on('click', '.esr-delete-row', function (e) {
@@ -310,8 +392,7 @@
 				$row.find('select[name*="[action]"]').val(rule.action);
 				bind_condition_change(key);
 			});
-			init_selects();
-			init_product_selects();
+			init_choice_selects();
 			$('#esraw-template-select').val('');
 		});
 
@@ -323,13 +404,72 @@
 			if ($('#esr-woo-table').length) { validateRulesTable(); }
 		});
 
-		init_selects();
-		init_product_selects();
+		init_choice_selects();
 
 		// Collapsing must come after the selects are enhanced: selectWoo measures
 		// its controls at initialization, and hidden elements measure wrong.
 		if (esr_vars.is_own_method_page) {
 			init_section_toggles();
+			maybe_start_tour();
+		}
+
+		// First-use guided tour: on an empty method, a 3-step sequence points at the
+		// Condition, Cost and Action columns. Shown once, tracked in the browser.
+		function tour_seen() {
+			try { return 'yes' === window.localStorage.getItem('esraw_tour_done'); } catch (e) { return true; }
+		}
+		function mark_tour_seen() {
+			try { window.localStorage.setItem('esraw_tour_done', 'yes'); } catch (e) {}
+		}
+		function maybe_start_tour() {
+			if (tour_seen()) { return; }
+			var $table = $('#esr-woo-table');
+			if (!$table.length) { return; }
+			if ($table.find('tbody tr:not(.esr-empty-state)').length) { return; }
+			var steps = [
+				{ th: 1, title: 'Condition', text: 'Pick what the rule checks — cart total, weight, location, products and more.' },
+				{ th: 2, title: 'Cost', text: 'Enter a fixed amount (e.g. 5) or a formula like 5+[qty]*1.50.' },
+				{ th: 3, title: 'Action', text: 'Choose what happens on a match: continue to the next rule, stop here, or hide the method.' }
+			];
+			var $card = $('<div id="esraw-tour" class="esraw-absolute esraw-z-[99999] esraw-w-[300px] esraw-rounded-lg esraw-border esraw-border-gray-200 esraw-bg-white esraw-p-4 esraw-text-sm esraw-shadow-2xl"></div>');
+			var current = 0;
+			function clear_highlight() { $('#esr-woo-table thead th').removeClass('esraw-tour-highlight'); }
+			function render() {
+				var step = steps[current];
+				var $th = $('#esr-woo-table thead th').eq(step.th);
+				if (!$th.length) { finish(); return; }
+				clear_highlight();
+				$th.addClass('esraw-tour-highlight');
+				var last = current === steps.length - 1;
+				$card.html(
+					'<div class="esraw-mb-1 esraw-font-semibold esraw-text-gray-900">' + step.title + '</div>' +
+					'<p class="esraw-m-0 esraw-mb-3 esraw-leading-relaxed esraw-text-gray-600">' + step.text + '</p>' +
+					'<div class="esraw-flex esraw-items-center esraw-justify-between">' +
+						'<span class="esraw-text-xs esraw-text-gray-400">Step ' + (current + 1) + ' of ' + steps.length + '</span>' +
+						'<div class="esraw-flex esraw-items-center esraw-gap-3">' +
+							'<button type="button" class="esraw-tour-skip esraw-border-0 esraw-bg-transparent esraw-cursor-pointer esraw-text-xs esraw-text-gray-500 hover:esraw-text-gray-700">Skip</button>' +
+							'<button type="button" class="esraw-tour-next button button-primary">' + (last ? 'Got it' : 'Next') + '</button>' +
+						'</div>' +
+					'</div>'
+				);
+				var rect = $th.offset();
+				$card.css({ top: rect.top + $th.outerHeight() + 8, left: rect.left });
+			}
+			function finish() {
+				clear_highlight();
+				$card.remove();
+				$(window).off('resize.esrawTour');
+				mark_tour_seen();
+			}
+			$card.on('click', '.esraw-tour-next', function () {
+				if (current === steps.length - 1) { finish(); return; }
+				current++;
+				render();
+			});
+			$card.on('click', '.esraw-tour-skip', finish);
+			$(window).on('resize.esrawTour', function () { if ($card.parent().length) { render(); } });
+			$('body').append($card);
+			render();
 		}
 
 		// The settings page is long enough for options to be missed: each section
@@ -358,8 +498,14 @@
 			});
 
 			if ($rulesTr.length) {
-				var $rulesTitle = $rulesTr.find('h2').first();
-				sections.push({ $title: $rulesTitle, $parts: $rulesTitle.nextAll() });
+				var $rulesTitle = $rulesTr.find('.esraw-rules-heading').first();
+				sections.push({
+					$title: $rulesTitle,
+					$parts: $rulesTitle.nextAll(),
+					// A method that already has rules opens on them: they are what
+					// the merchant came back for.
+					open: $('#esr-woo-table tbody tr:not(.esr-empty-state)').length > 0,
+				});
 			}
 
 			var toggles = [];
@@ -367,7 +513,7 @@
 				if (!section.$parts.length || !section.$title.length) { return; }
 				// The first section (General Settings) holds the essentials and
 				// starts open; the rest starts collapsed.
-				var open = 0 === index;
+				var open = 0 === index || true === section.open;
 				var $box = $('<input type="checkbox" class="esraw-section-toggle esraw-h-[18px] esraw-w-[18px] esraw-flex-none esraw-cursor-pointer esraw-m-0" aria-label="Show this section">').prop('checked', open);
 				section.$title.addClass('esraw-section-title esraw-flex esraw-items-center esraw-gap-3 esraw-cursor-pointer esraw-select-none esraw-mt-7 esraw-mb-3 hover:esraw-text-[#2271b1]').prepend($box);
 				// The plugin's Tailwind utilities are !important, so jQuery's
@@ -380,6 +526,9 @@
 					section.$parts.toggleClass('esraw-hidden', !this.checked);
 				});
 				section.$title.on('click', function (e) {
+					// The title bar may host a link of its own; following it must
+					// not collapse the section on the way out.
+					if ($(e.target).closest('a').length) { return; }
 					if (e.target !== $box[0]) {
 						$box.prop('checked', !$box.prop('checked')).trigger('change');
 					}
@@ -428,6 +577,8 @@
 
 		function generate_select_option_for_group(select_choices) {
 			let select_options = '<option></option>';
+			let locked = esr_vars.esraw_locked_conditions || [];
+			let proLabel = esr_vars.esraw_pro_label || 'Pro';
 
 			for (const key in select_choices) {
 				if (Object.hasOwnProperty.call(select_choices, key)) {
@@ -436,7 +587,11 @@
 					for (const choices_key in choices) {
 						if (Object.hasOwnProperty.call(choices, choices_key)) {
 							const choice = choices[choices_key];
-							select_options += '<option value="' + choice + '">' + choices_key + '</option>';
+							if (locked.indexOf(choice) !== -1) {
+								select_options += '<option value="' + choice + '" disabled data-pro="1">' + choices_key + ' (' + proLabel + ')</option>';
+							} else {
+								select_options += '<option value="' + choice + '">' + choices_key + '</option>';
+							}
 						}
 					}
 					select_options += '</optgroup>';
@@ -465,11 +620,11 @@
 			} else if ('quantity' == val || 'cart_line_item' == val) {
 				unit = 'qty';
 			} else if ('weight' == val || 'dim_weight' == val) {
-				unit = 'kg';
+				unit = esr_vars.esraw_weight_unit || missing_unit_notice();
 			} else if ('volume' == val) {
 				unit = 'cm<sup>3</sup>';
-			} else if ('max_dim' == val || 'total_dim' == val) {
-				unit = 'cm';
+			} else if ('product_length' == val || 'product_width' == val || 'product_height' == val) {
+				unit = esr_vars.esraw_dimension_unit || missing_unit_notice();
 			}
 
 			let operators = esr_vars.esraw_operator;
@@ -481,8 +636,17 @@
 					select_options += '<option value="' + key + '">' + choices + '</option>';
 				}
 			}
+			// "contains all of" only makes sense for multi-value list conditions.
+			if ((esr_vars.esraw_multi_value_conditions || []).indexOf(val) !== -1) {
+				let all_label = esr_vars.esraw_operator_all || 'contains all of';
+				if ((esr_vars.esraw_locked_operators || []).indexOf('all') !== -1) {
+					select_options += '<option value="all" disabled data-pro="1">' + all_label + ' (' + (esr_vars.esraw_pro_label || 'Pro') + ')</option>';
+				} else {
+					select_options += '<option value="all">' + all_label + '</option>';
+				}
+			}
 
-			if ('subtotal' == val || 'weight' == val || 'dim_weight' == val || 'volume' == val || 'max_dim' == val || 'total_dim' == val || 'subtotal_ex' == val || 'quantity' == val || 'cart_line_item' == val) {
+			if ('subtotal' == val || 'weight' == val || 'dim_weight' == val || 'volume' == val || 'subtotal_ex' == val || 'quantity' == val || 'cart_line_item' == val || 'product_length' == val || 'product_width' == val || 'product_height' == val) {
 				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
 					'<span class="esraw-text-[11px] esraw-mr-[3px]">From</span>' +
 					'<input type="number" step="0.01" placeholder="min" name="easy_rate[' + p + '][operand1]"/>' +
@@ -506,6 +670,56 @@
 				// Options are loaded on demand via AJAX — no static list.
 				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
 					'<select multiple class="esraw-product-select" name="easy_rate[' + p + '][choices][]" required></select>';
+			} else if ('product_category' == val) {
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<select multiple class="esraw-category-select" name="easy_rate[' + p + '][choices][]" required></select>';
+			} else if ('product_tag' == val) {
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<select multiple class="esraw-tag-select" name="easy_rate[' + p + '][choices][]" required></select>';
+			} else if ('product_type' == val) {
+				let product_types = esr_vars.esraw_product_types;
+				let type_options = '';
+				for (const type_key in product_types) {
+					if (Object.hasOwnProperty.call(product_types, type_key)) {
+						type_options += '<option value="' + type_key + '">' + product_types[type_key] + '</option>';
+					}
+				}
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<select multiple class="esraw-type-select" name="easy_rate[' + p + '][choices][]" required>' + type_options + '</select>';
+			} else if ('product_stock_status' == val) {
+				let stocks = esr_vars.esraw_stock_statuses;
+				let stock_options = '';
+				for (const stock_key in stocks) {
+					if (Object.hasOwnProperty.call(stocks, stock_key)) {
+						stock_options += '<option value="' + stock_key + '">' + stocks[stock_key] + '</option>';
+					}
+				}
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<select multiple class="esraw-stock-select" name="easy_rate[' + p + '][choices][]" required>' + stock_options + '</select>';
+			} else if ('coupon_code' == val) {
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<input type="text" placeholder="SUMMER10, FREESHIP, etc." name="easy_rate[' + p + '][choices]"/>' +
+					'<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5">Not case-sensitive. Separate multiple coupon codes with a comma.</span>';
+			} else if ('day_of_week' == val) {
+				let days = esr_vars.esraw_days_of_week;
+				let day_options = '';
+				for (const day_key in days) {
+					if (Object.hasOwnProperty.call(days, day_key)) {
+						day_options += '<option value="' + day_key + '">' + days[day_key] + '</option>';
+					}
+				}
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<select multiple class="esraw-day-select" name="easy_rate[' + p + '][choices][]" required>' + day_options + '</select>';
+			} else if ('time_of_day' == val) {
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<span class="esraw-text-[11px] esraw-mr-[3px]">From</span>' +
+					'<input type="time" name="easy_rate[' + p + '][operand1]"/>' +
+					'<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]">To</span>' +
+					'<input type="time" name="easy_rate[' + p + '][operand2]"/>' +
+					'<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5">Uses the store timezone. Leave a field empty for no limit on that side.</span>';
+			} else if ('product_on_sale' == val) {
+				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
+					'<select name="easy_rate[' + p + '][choices]"><option value="any">Any item on sale</option><option value="all">All items on sale</option></select>';
 			} else if ('user_roles' == val) {
 				let user_roles = esr_vars.esraw_user_roles;
 				let options = '';

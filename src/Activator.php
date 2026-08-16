@@ -12,6 +12,9 @@
 
 namespace EasyShippingRate;
 
+use EasyShippingRate\Admin\Admin;
+use EasyShippingRate\Admin\GettingStarted;
+
 /**
  * Fired during plugin activation.
  *
@@ -32,8 +35,17 @@ class Activator {
 	 */
 	public static function activate() {
 		Notifications::on_activation();
-		// A fresh install shows the review prompt again, even if a previous
-		// install was hidden for good by clicking "Leave a review".
+		// A fresh install starts over: the review prompt comes back, but only once
+		// the plugin has been put to work again.
 		delete_option( 'esraw_review_done' );
+		delete_option( Admin::USED_OPTION );
+
+		// Welcome notice: shown once, unless a previous install already dismissed it.
+		if ( 'yes' !== get_option( 'esraw_welcome_dismissed' ) ) {
+			update_option( 'esraw_show_welcome', 'yes' );
+		}
+
+		// Greet the merchant instead of leaving them on the plugins list.
+		GettingStarted::schedule_redirect();
 	}
 }

@@ -169,6 +169,14 @@
 	color: #d63638;
 }
 
+/* ---- First-use tour: highlight the column being explained ---- */
+
+#esr-woo-table thead th.esraw-tour-highlight {
+	outline: 2px solid #2271b1;
+	outline-offset: -2px;
+	background-color: #f4f9ff;
+}
+
 /* ---- Unit suffix (kg, qty, currency…) ---- */
 
 #esr-woo-table .easy_rate_unit {

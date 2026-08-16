@@ -41,6 +41,10 @@ function get_cart_volume() {
 		$rate = 1;
 	} elseif ( 'm' === $dimension_unit ) {
 		$rate = pow( 10, -6 );
+	} elseif ( 'in' === $dimension_unit ) {
+		$rate = 1 / 16.387064;
+	} elseif ( 'yd' === $dimension_unit ) {
+		$rate = 1 / 764554.857984;
 	}
 
 	if ( 0 === $rate ) {

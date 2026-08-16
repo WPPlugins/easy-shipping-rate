@@ -4,6 +4,7 @@ namespace EasyShippingRate;
 
 use Automattic\WooCommerce\Utilities\NumberUtil;
 use EasyShippingRate\Admin\Admin;
+use EasyShippingRate\Admin\GettingStarted;
 use function EasyShippingRate\Support\get_cart_volume;
 use function EasyShippingRate\Support\get_user_roles;
 use function EasyShippingRate\Support\is_premium;
@@ -79,11 +80,15 @@ class ShippingMethod extends \WC_Shipping_Method {
 			'Quantity'                => 'quantity',
 			'Cart line item'          => 'cart_line_item',
 			'Contains shipping class' => 'contains_shipping_class',
+			'Coupon code'             => 'coupon_code',
 		),
 		'Weight & Dimensions' => array(
 			'Weight'             => 'weight',
 			'Volume'             => 'volume',
 			'Dimensional weight' => 'dim_weight',
+			'Product length'     => 'product_length',
+			'Product width'      => 'product_width',
+			'Product height'     => 'product_height',
 		),
 		'User Details'        => array(
 			'Zipcode'   => 'zipcode',
@@ -93,9 +98,32 @@ class ShippingMethod extends \WC_Shipping_Method {
 			'User role' => 'user_roles',
 		),
 		'Products'            => array(
-			'Contains product' => 'contains_product',
+			'Contains product'  => 'contains_product',
+			'Product category'  => 'product_category',
+			'Product tag'       => 'product_tag',
+			'Product type'      => 'product_type',
+			'Product on sale'   => 'product_on_sale',
+			'Product stock status' => 'product_stock_status',
+		),
+		'Date & Time'         => array(
+			'Day of the week' => 'day_of_week',
+			'Time of day'     => 'time_of_day',
 		),
 	);
+
+	/**
+	 * Conditions reserved for the paid version. The free build still lists them
+	 * in the rule builder, but disabled and marked "(Pro)", and never matches
+	 * them; premium installs unlock them fully.
+	 */
+	const PREMIUM_CONDITIONS = array( 'product_category', 'product_tag', 'product_type', 'coupon_code', 'day_of_week', 'time_of_day', 'product_length', 'product_width', 'product_height', 'product_on_sale', 'product_stock_status' );
+
+	/**
+	 * List conditions where the cart can hold several values, so "contains all
+	 * of the selected values" (the `all` operator) is meaningful.
+	 */
+	const MULTI_VALUE_CONDITIONS = array( 'contains_product', 'product_category', 'product_tag', 'product_type', 'contains_shipping_class', 'product_stock_status' );
+
 	const OPERATOR           = array(
 		'is'     => 'is',
 		'is_not' => 'is not',
@@ -106,6 +134,114 @@ class ShippingMethod extends \WC_Shipping_Method {
 		'cancel'    => 'Hide this shipping method',
 		'free_ship' => 'Apply free shipping — stop',
 	);
+
+	/**
+	 * Paid-only condition slugs the free build must disable, or an empty list on
+	 * premium installs where everything is unlocked.
+	 *
+	 * @return array
+	 */
+	public static function locked_conditions() {
+		return is_premium() ? array() : self::PREMIUM_CONDITIONS;
+	}
+
+	/**
+	 * Paid-only operators the free build must disable, shown with a "(Pro)"
+	 * marker the same way locked conditions are.
+	 *
+	 * @return array
+	 */
+	public static function locked_operators() {
+		return is_premium() ? array() : array( 'all' );
+	}
+
+	/**
+	 * Where the "(Pro)" markers send the merchant: the plans page once paid plans
+	 * are published, otherwise the contact page so they can say what they need.
+	 *
+	 * @return string
+	 */
+	public static function pro_url() {
+		$analytics = function_exists( 'esraw_fs' ) ? \esraw_fs() : null;
+		if ( ! $analytics ) {
+			return '';
+		}
+
+		// Only when a paid plan is actually published — the plans page itself is
+		// reachable before that, but has nothing to show.
+		if ( $analytics->is_pricing_page_visible() ) {
+			return $analytics->pricing_url();
+		}
+
+		if ( $analytics->is_page_visible( 'contact' ) ) {
+			return $analytics->contact_url(
+				'feature_request',
+				__( 'The Pro feature I need is:', 'easy-shipping-rate' )
+			);
+		}
+
+		return '';
+	}
+
+	/**
+	 * Operators offered for a given condition. Multi-value list conditions also
+	 * get "contains all of" on top of the default is / is not.
+	 *
+	 * @param string $slug Condition slug.
+	 * @return array
+	 */
+	public static function operators_for( $slug ) {
+		$operators = self::OPERATOR;
+		if ( in_array( $slug, self::MULTI_VALUE_CONDITIONS, true ) ) {
+			$operators['all'] = __( 'contains all of', 'easy-shipping-rate' );
+		}
+		return $operators;
+	}
+
+	/**
+	 * Stock status options for the "Product stock status" condition. Keys match
+	 * the values WooCommerce stores on each product.
+	 *
+	 * @return array
+	 */
+	public static function stock_status_options() {
+		return array(
+			'instock'     => __( 'In stock', 'easy-shipping-rate' ),
+			'outofstock'  => __( 'Out of stock', 'easy-shipping-rate' ),
+			'onbackorder' => __( 'On backorder', 'easy-shipping-rate' ),
+		);
+	}
+
+	/**
+	 * Weekday options for the "Day of the week" condition. Keys are the numeric
+	 * day (0 = Sunday … 6 = Saturday) to match wp_date( 'w' ); labels follow the
+	 * site language.
+	 *
+	 * @return array
+	 */
+	public static function day_of_week_options() {
+		global $wp_locale;
+		$days = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$days[ (string) $i ] = $wp_locale ? $wp_locale->get_weekday( $i ) : gmdate( 'l', strtotime( "Sunday +{$i} day" ) );
+		}
+		return $days;
+	}
+
+	/**
+	 * The product types a rule can match against. Keys are the WooCommerce
+	 * product type slugs stored on each product.
+	 *
+	 * @return array
+	 */
+	public static function product_type_options() {
+		return array(
+			'simple'   => __( 'Simple product', 'easy-shipping-rate' ),
+			'variable' => __( 'Variable product', 'easy-shipping-rate' ),
+			'grouped'  => __( 'Grouped product', 'easy-shipping-rate' ),
+			'external' => __( 'External/Affiliate product', 'easy-shipping-rate' ),
+		);
+	}
 
 	/**
 	 * Ready-made rule sets offered in the "Load a template" dropdown. Values are
@@ -290,6 +426,11 @@ class ShippingMethod extends \WC_Shipping_Method {
 
 		if ( $saved ) {
 			$this->register_translated_strings();
+		}
+
+		// The store owner has now seen the plugin work — see Admin::has_used_plugin().
+		if ( $this->instance_id > 0 ) {
+			update_option( Admin::USED_OPTION, 'yes' );
 		}
 
 		return $saved;
@@ -719,13 +860,8 @@ class ShippingMethod extends \WC_Shipping_Method {
 
 		$this->instance_form_fields = $settings;
 
+		// No section title here: the settings page carries the only heading.
 		$form_sets         = array(
-			'config_general'         => array(
-				'title'       => __( 'Plugin-level settings', 'easy-shipping-rate' ),
-				'type'        => 'title',
-				'class'       => 'esraw-text-2xl esraw-font-bold',
-				'description' => __( 'These apply to all shipping zones and every Easy Shipping method — not just one zone or method.', 'easy-shipping-rate' ),
-			),
 			self::CONFIG_HIDE_ALL    => array(
 				'title'       => __( 'Hide other methods when free shipping is available', 'easy-shipping-rate' ),
 				'type'        => 'select',
@@ -799,7 +935,13 @@ class ShippingMethod extends \WC_Shipping_Method {
 		?>
 			<tr>
 				<td colspan="2" class="esraw-pl-0">
-				<h2 class="esraw-m-0 esraw-mb-3"><?php esc_html_e( 'Shipping Rules', 'easy-shipping-rate' ); ?></h2>
+				<div class="esraw-rules-heading esraw-mb-3 esraw-flex esraw-flex-wrap esraw-items-center esraw-gap-2">
+					<h2 class="esraw-m-0"><?php esc_html_e( 'Shipping Rules', 'easy-shipping-rate' ); ?></h2>
+					<a href="<?php echo esc_url( GettingStarted::guide_url() ); ?>" target="_blank" rel="noopener noreferrer" class="esraw-ml-auto esraw-inline-flex esraw-items-center esraw-gap-1 esraw-text-sm esraw-text-gray-500 esraw-no-underline hover:esraw-text-brand">
+						<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+						<?php esc_html_e( 'How rules work', 'easy-shipping-rate' ); ?>
+					</a>
+				</div>
 				<input type="hidden" name="esr_securite_nonce" value="<?php echo esc_attr( wp_create_nonce( 'esr-security' ) ); ?>"/>
 					<div id="esraw-template-loader" class="esraw-m-0 esraw-mb-3 esraw-flex esraw-flex-wrap esraw-items-center esraw-gap-2">
 						<label for="esraw-template-select"><?php esc_html_e( 'Load a template:', 'easy-shipping-rate' ); ?></label>
@@ -854,11 +996,13 @@ class ShippingMethod extends \WC_Shipping_Method {
 										<div class="easy_rate_condition_content" id="easy_rate_condition_content_<?php echo esc_attr( $key ); ?>">
 											<select id="easy_rate_condition_<?php echo esc_attr( $key ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][condition]">
 												<option></option>
+												<?php $locked_conditions = self::locked_conditions(); ?>
 												<?php foreach ( self::CONDITION_CHOICES as $groupe => $choices ) : ?>
 													<optgroup label="<?php echo esc_attr( $groupe ); ?>">
 														<?php foreach ( $choices as $choice_name => $choice_value ) : ?>
-															<option value="<?php echo esc_attr( $choice_value ); ?>" <?php ( $choice_value === $condition['condition'] ) ? print( 'selected' ) : ''; ?>>
-																<?php echo esc_attr( $choice_name ); ?>
+															<?php $is_locked = in_array( $choice_value, $locked_conditions, true ); ?>
+															<option value="<?php echo esc_attr( $choice_value ); ?>" <?php ( $choice_value === $condition['condition'] ) ? print( 'selected' ) : ''; ?> <?php disabled( $is_locked ); ?> <?php echo $is_locked ? 'data-pro="1"' : ''; ?>>
+																<?php echo esc_html( $is_locked ? $choice_name . ' (' . __( 'Pro', 'easy-shipping-rate' ) . ')' : $choice_name ); ?>
 															</option>
 														<?php endforeach; ?>
 													</optgroup>
@@ -866,9 +1010,11 @@ class ShippingMethod extends \WC_Shipping_Method {
 											</select>
 											<span class="easy_rate_operator_content" id="easy_rate_operator_content_<?php echo esc_attr( $key ); ?>">
 												<select id="easy_rate_operator_<?php echo esc_attr( $key ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][operator]" required>
-													<?php foreach ( self::OPERATOR as $op_key => $operat ) : ?>
-														<option value="<?php echo esc_attr( $op_key ); ?>" <?php ( $op_key === $condition['operator'] ) ? print( 'selected' ) : ''; ?>>
-															<?php echo esc_attr( $operat ); ?>
+													<?php $locked_operators = self::locked_operators(); ?>
+													<?php foreach ( self::operators_for( $condition['condition'] ) as $op_key => $operat ) : ?>
+														<?php $is_locked_op = in_array( $op_key, $locked_operators, true ); ?>
+														<option value="<?php echo esc_attr( $op_key ); ?>" <?php ( $op_key === $condition['operator'] ) ? print( 'selected' ) : ''; ?> <?php disabled( $is_locked_op ); ?> <?php echo $is_locked_op ? 'data-pro="1"' : ''; ?>>
+															<?php echo esc_html( $is_locked_op ? $operat . ' (' . __( 'Pro', 'easy-shipping-rate' ) . ')' : $operat ); ?>
 														</option>
 													<?php endforeach; ?>
 												</select>
@@ -895,6 +1041,48 @@ class ShippingMethod extends \WC_Shipping_Method {
 endforeach;
 														?>
 													</select>
+												<?php elseif ( 'product_category' === $condition['condition'] ) : ?>
+													<select multiple class="esraw-category-select" name="easy_rate[<?php echo esc_attr( $key ); ?>][choices][]" required="">
+														<?php
+														foreach ( (array) $condition['choices'] as $term_id ) :
+															$term = get_term( absint( $term_id ), 'product_cat' );
+															if ( $term && ! is_wp_error( $term ) ) :
+															?>
+															<option value="<?php echo esc_attr( $term_id ); ?>" selected="selected"><?php echo esc_html( $term->name ); ?></option>
+															<?php
+															endif;
+														endforeach;
+														?>
+													</select>
+												<?php elseif ( 'product_tag' === $condition['condition'] ) : ?>
+													<select multiple class="esraw-tag-select" name="easy_rate[<?php echo esc_attr( $key ); ?>][choices][]" required="">
+														<?php
+														foreach ( (array) $condition['choices'] as $term_id ) :
+															$term = get_term( absint( $term_id ), 'product_tag' );
+															if ( $term && ! is_wp_error( $term ) ) :
+															?>
+															<option value="<?php echo esc_attr( $term_id ); ?>" selected="selected"><?php echo esc_html( $term->name ); ?></option>
+															<?php
+															endif;
+														endforeach;
+														?>
+													</select>
+												<?php elseif ( 'product_type' === $condition['condition'] ) : ?>
+													<select multiple class="esraw-type-select" name="easy_rate[<?php echo esc_attr( $key ); ?>][choices][]" required="">
+														<?php foreach ( self::product_type_options() as $type_key => $type_label ) : ?>
+															<option value="<?php echo esc_attr( $type_key ); ?>" <?php in_array( $type_key, (array) $condition['choices'], true ) ? print( 'selected' ) : ''; ?>>
+															<?php echo esc_html( $type_label ); ?>
+															</option>
+														<?php endforeach; ?>
+													</select>
+												<?php elseif ( 'product_stock_status' === $condition['condition'] ) : ?>
+													<select multiple class="esraw-stock-select" name="easy_rate[<?php echo esc_attr( $key ); ?>][choices][]" required="">
+														<?php foreach ( self::stock_status_options() as $stock_key => $stock_label ) : ?>
+															<option value="<?php echo esc_attr( $stock_key ); ?>" <?php in_array( $stock_key, (array) $condition['choices'], true ) ? print( 'selected' ) : ''; ?>>
+																<?php echo esc_html( $stock_label ); ?>
+															</option>
+														<?php endforeach; ?>
+													</select>
 												<?php elseif ( 'user_roles' === $condition['condition'] ) : ?>
 													<select multiple id="esraw_user_roles" name="easy_rate[<?php echo esc_attr( $key ); ?>][choices][]" required="">
 														<?php foreach ( get_user_roles() as $choice_role_key => $choice_role_name ) : ?>
@@ -915,6 +1103,28 @@ endforeach;
 												<?php elseif ( 'country' === $condition['condition'] ) : ?>
 													<input type="text" placeholder="country1,country2,etc." name="easy_rate[<?php echo esc_attr( $key ); ?>][choices]" value="<?php echo esc_attr( $condition['choices'] ); ?>"/>
 													<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5"><?php esc_html_e( 'Not case-sensitive. Separate multiple values with a comma.', 'easy-shipping-rate' ); ?></span>
+												<?php elseif ( 'coupon_code' === $condition['condition'] ) : ?>
+													<input type="text" placeholder="SUMMER10, FREESHIP, etc." name="easy_rate[<?php echo esc_attr( $key ); ?>][choices]" value="<?php echo esc_attr( $condition['choices'] ); ?>"/>
+													<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5"><?php esc_html_e( 'Not case-sensitive. Separate multiple coupon codes with a comma.', 'easy-shipping-rate' ); ?></span>
+												<?php elseif ( 'day_of_week' === $condition['condition'] ) : ?>
+													<select multiple class="esraw-day-select" name="easy_rate[<?php echo esc_attr( $key ); ?>][choices][]" required="">
+														<?php foreach ( self::day_of_week_options() as $day_key => $day_label ) : ?>
+															<option value="<?php echo esc_attr( $day_key ); ?>" <?php in_array( (string) $day_key, (array) $condition['choices'], true ) ? print( 'selected' ) : ''; ?>>
+																<?php echo esc_html( $day_label ); ?>
+															</option>
+														<?php endforeach; ?>
+													</select>
+												<?php elseif ( 'time_of_day' === $condition['condition'] ) : ?>
+													<span class="esraw-text-[11px] esraw-mr-[3px]"><?php esc_html_e( 'From', 'easy-shipping-rate' ); ?></span>
+													<input type="time" value="<?php echo esc_attr( $condition['operand1'] ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand1]"/>
+													<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]"><?php esc_html_e( 'To', 'easy-shipping-rate' ); ?></span>
+													<input type="time" value="<?php echo esc_attr( $condition['operand2'] ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand2]"/>
+													<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5"><?php esc_html_e( 'Uses the store timezone. Leave a field empty for no limit on that side.', 'easy-shipping-rate' ); ?></span>
+												<?php elseif ( 'product_on_sale' === $condition['condition'] ) : ?>
+													<select name="easy_rate[<?php echo esc_attr( $key ); ?>][choices]">
+														<option value="any" <?php selected( 'all' !== $condition['choices'] ); ?>><?php esc_html_e( 'Any item on sale', 'easy-shipping-rate' ); ?></option>
+														<option value="all" <?php selected( 'all', $condition['choices'] ); ?>><?php esc_html_e( 'All items on sale', 'easy-shipping-rate' ); ?></option>
+													</select>
 												<?php else : ?>
 													<span class="esraw-text-[11px] esraw-mr-[3px]"><?php esc_html_e( 'From', 'easy-shipping-rate' ); ?></span>
 													<input type="number" step="0.01" value="<?php echo esc_attr( $condition['operand1'] ); ?>" placeholder="min" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand1]"/>
@@ -922,20 +1132,29 @@ endforeach;
 													<input type="number" step="0.01" value="<?php echo esc_attr( $condition['operand2'] ); ?>" placeholder="no limit" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand2]"/>
 												<?php endif; ?>
 												<?php
-													$unit = '';
+													$unit         = '';
+													$unit_missing = false;
 												if ( 'subtotal' === $condition['condition'] || 'subtotal_ex' === $condition['condition'] ) {
 													$unit = get_woocommerce_currency_symbol();
 												} elseif ( 'quantity' === $condition['condition'] || 'cart_line_item' === $condition['condition'] ) {
 													$unit = 'qty';
 												} elseif ( 'weight' === $condition['condition'] || 'dim_weight' === $condition['condition'] ) {
-													$unit = 'kg';
+													$unit         = get_option( 'woocommerce_weight_unit' );
+													$unit_missing = ! $unit;
 												} elseif ( 'volume' === $condition['condition'] ) {
 													$unit = 'cm<sup>3</sup>';
-												} elseif ( 'max_dim' === $condition['condition'] || 'total_dim' === $condition['condition'] ) {
-													$unit = 'cm';
+												} elseif ( in_array( $condition['condition'], array( 'product_length', 'product_width', 'product_height' ), true ) ) {
+													$unit         = get_option( 'woocommerce_dimension_unit' );
+													$unit_missing = ! $unit;
 												}
 												?>
-												<div class="easy_rate_unit"><?php echo wp_kses_post( $unit ); ?> </div>
+												<div class="easy_rate_unit">
+													<?php if ( $unit_missing ) : ?>
+														<span class="esraw-text-[10px] esraw-text-red-600"><?php esc_html_e( 'No unit set in WooCommerce', 'easy-shipping-rate' ); ?></span>
+													<?php else : ?>
+														<?php echo wp_kses_post( $unit ); ?>
+													<?php endif; ?>
+												</div>
 											</span>
 										</div>
 									</td>
@@ -974,15 +1193,69 @@ endforeach;
 					<p class="description">
 						<?php esc_html_e( 'Rules run top to bottom. First match wins — unless its action is "Continue to next rule", which carries evaluation to the next row.', 'easy-shipping-rate' ); ?>
 					</p>
-					<?php if ( function_exists( 'esraw_fs' ) && \esraw_fs() && ! is_premium() ) : ?>
+					<?php $pro_url = self::pro_url(); ?>
+					<?php if ( ! is_premium() && $pro_url ) : ?>
 						<p class="description">
-							<?php esc_html_e( 'Pro unlocks postcode ranges, combined (AND/OR) conditions and per-item cost tables.', 'easy-shipping-rate' ); ?>
-							<a href="<?php echo esc_url( \esraw_fs()->get_upgrade_url() ); ?>"><?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?></a>
+							<?php esc_html_e( 'Postcode ranges and wildcards, product conditions and the "contains all of" match come with the paid version.', 'easy-shipping-rate' ); ?>
+							<a href="<?php echo esc_url( $pro_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?></a>
 						</p>
+					<?php else : ?>
+						<?php $feedback_url = $this->feedback_url(); ?>
+						<?php if ( $feedback_url ) : ?>
+							<p class="description">
+								<a href="<?php echo esc_url( $feedback_url ); ?>"><?php esc_html_e( 'Tell me which rule your store needs next', 'easy-shipping-rate' ); ?></a>
+							</p>
+						<?php endif; ?>
 					<?php endif; ?>
 				</td>
 			</tr>
 		<?php
+	}
+
+	/**
+	 * Match cart values against the selected list values for the chosen operator.
+	 * "all" requires every selected value to be present; otherwise a single
+	 * overlap is enough (the "is / is not" negation is applied by the caller).
+	 *
+	 * @param array  $cart_values Values found in the cart.
+	 * @param mixed  $choices     Values saved on the rule.
+	 * @param string $operator    is | is_not | all.
+	 * @return bool
+	 */
+	private static function list_match( $cart_values, $choices, $operator ) {
+		$choices = (array) $choices;
+		// A rule saved while the paid version was active falls back to a simple
+		// overlap once the store runs the free build again.
+		if ( 'all' === $operator && is_premium() ) {
+			return $choices && ! array_diff( $choices, $cart_values );
+		}
+		return (bool) array_intersect( $cart_values, $choices );
+	}
+
+	/**
+	 * Whether a time "HH:MM" falls inside a From–To window. An empty bound means
+	 * "no limit" on that side; a window whose end is before its start (e.g.
+	 * 22:00–06:00) is treated as spanning midnight.
+	 *
+	 * @param string $now  Current time as HH:MM.
+	 * @param string $from Start time as HH:MM, or empty.
+	 * @param string $to   End time as HH:MM, or empty.
+	 * @return bool
+	 */
+	private static function time_in_range( $now, $from, $to ) {
+		if ( '' === $from && '' === $to ) {
+			return false;
+		}
+		if ( '' === $from ) {
+			return $now <= $to;
+		}
+		if ( '' === $to ) {
+			return $now >= $from;
+		}
+		if ( $from <= $to ) {
+			return $now >= $from && $now <= $to;
+		}
+		return $now >= $from || $now <= $to;
 	}
 
 	/**
@@ -1091,6 +1364,9 @@ endforeach;
 			$rule_number    = 0;
 			foreach ( $conditions_ops as $condition_row => $condition ) {
 				++$rule_number;
+				// A paid rule never applies on the free build, so it changes neither the
+				// cost nor the course of the evaluation.
+				$locked_rule    = ! is_premium() && in_array( $condition['condition'], self::PREMIUM_CONDITIONS, true );
 				$array_compa    = false;
 				$value_to_check = null;
 				$debug_actual   = '';
@@ -1119,9 +1395,7 @@ endforeach;
 					$find_ship_class = $this->find_shipping_classes( $package );
 					$array_compa     = true;
 					$debug_actual    = $find_ship_class ? implode( ', ', $find_ship_class ) : '—';
-					if ( array_intersect( $find_ship_class, $condition['choices'] ) ) {
-						$can_get_cost = true;
-					}
+					$can_get_cost    = self::list_match( $find_ship_class, $condition['choices'], $condition['operator'] );
 				} elseif ( 'user_roles' === $condition['condition'] ) {
 					if ( is_user_logged_in() ) {
 						$user         = wp_get_current_user();
@@ -1197,12 +1471,101 @@ endforeach;
 							$product_id = $item['variation_id'];
 						}
 						$cart_prod_ids[] = strval( $product_id );
-						if ( in_array( strval( $product_id ), $condition['choices'], true ) ) {
-							$can_get_cost = true;
-						}
 					}
 					$array_compa  = true;
 					$debug_actual = $cart_prod_ids ? implode( ', ', $cart_prod_ids ) : '—';
+					$can_get_cost = self::list_match( $cart_prod_ids, $condition['choices'], $condition['operator'] );
+				} elseif ( 'product_category' === $condition['condition'] ) {
+					$cart_terms = array();
+					foreach ( wc()->cart->get_cart() as $item ) {
+						$cart_terms = array_merge( $cart_terms, wc_get_product_cat_ids( $item['product_id'] ) );
+					}
+					$cart_terms   = array_map( 'strval', array_unique( $cart_terms ) );
+					$array_compa  = true;
+					$debug_actual = $cart_terms ? implode( ', ', $cart_terms ) : '—';
+					$can_get_cost = self::list_match( $cart_terms, $condition['choices'], $condition['operator'] );
+				} elseif ( 'product_tag' === $condition['condition'] ) {
+					$cart_tags = array();
+					foreach ( wc()->cart->get_cart() as $item ) {
+						$product = wc_get_product( $item['product_id'] );
+						if ( $product ) {
+							$cart_tags = array_merge( $cart_tags, $product->get_tag_ids() );
+						}
+					}
+					$cart_tags    = array_map( 'strval', array_unique( $cart_tags ) );
+					$array_compa  = true;
+					$debug_actual = $cart_tags ? implode( ', ', $cart_tags ) : '—';
+					$can_get_cost = self::list_match( $cart_tags, $condition['choices'], $condition['operator'] );
+				} elseif ( 'product_type' === $condition['condition'] ) {
+					$cart_types = array();
+					foreach ( wc()->cart->get_cart() as $item ) {
+						$product = wc_get_product( $item['product_id'] );
+						if ( $product ) {
+							$cart_types[] = $product->get_type();
+						}
+					}
+					$cart_types   = array_unique( $cart_types );
+					$array_compa  = true;
+					$debug_actual = $cart_types ? implode( ', ', $cart_types ) : '—';
+					$can_get_cost = self::list_match( $cart_types, $condition['choices'], $condition['operator'] );
+				} elseif ( 'product_stock_status' === $condition['condition'] ) {
+					$cart_stock = array();
+					foreach ( wc()->cart->get_cart() as $item ) {
+						$cart_stock[] = $item['data']->get_stock_status();
+					}
+					$cart_stock   = array_unique( $cart_stock );
+					$array_compa  = true;
+					$debug_actual = $cart_stock ? implode( ', ', $cart_stock ) : '—';
+					$can_get_cost = self::list_match( $cart_stock, $condition['choices'], $condition['operator'] );
+				} elseif ( 'coupon_code' === $condition['condition'] ) {
+					$applied      = array_map( 'strtolower', (array) WC()->cart->get_applied_coupons() );
+					$wanted       = array_filter( array_map( 'trim', explode( ',', strtolower( (string) $condition['choices'] ) ) ) );
+					$array_compa  = true;
+					$debug_actual = $applied ? implode( ', ', $applied ) : '—';
+					if ( array_intersect( $applied, $wanted ) ) {
+						$can_get_cost = true;
+					}
+				} elseif ( 'day_of_week' === $condition['condition'] ) {
+					$today        = wp_date( 'w' );
+					$array_compa  = true;
+					$debug_actual = wp_date( 'l' );
+					if ( in_array( (string) $today, (array) $condition['choices'], true ) ) {
+						$can_get_cost = true;
+					}
+				} elseif ( 'time_of_day' === $condition['condition'] ) {
+					$now          = wp_date( 'H:i' );
+					$array_compa  = true;
+					$debug_actual = $now;
+					$can_get_cost = self::time_in_range( $now, (string) $condition['operand1'], (string) $condition['operand2'] );
+				} elseif ( in_array( $condition['condition'], array( 'product_length', 'product_width', 'product_height' ), true ) ) {
+					$getter       = array(
+						'product_length' => 'get_length',
+						'product_width'  => 'get_width',
+						'product_height' => 'get_height',
+					)[ $condition['condition'] ];
+					$dims         = array();
+					foreach ( wc()->cart->get_cart() as $item ) {
+						$dim = (float) $item['data']->$getter();
+						if ( $dim > 0 ) {
+							$dims[] = $dim;
+							if ( ( '' === $condition['operand1'] || $condition['operand1'] <= $dim ) && ( '' === $condition['operand2'] || $condition['operand2'] >= $dim ) ) {
+								$can_get_cost = true;
+							}
+						}
+					}
+					$array_compa  = true;
+					$debug_actual = $dims ? implode( ', ', $dims ) : '—';
+				} elseif ( 'product_on_sale' === $condition['condition'] ) {
+					$states = array();
+					foreach ( wc()->cart->get_cart() as $item ) {
+						$states[] = $item['data']->is_on_sale();
+					}
+					$mode         = 'all' === $condition['choices'] ? 'all' : 'any';
+					$array_compa  = true;
+					$debug_actual = 'all' === $mode ? __( 'all on sale?', 'easy-shipping-rate' ) : __( 'any on sale?', 'easy-shipping-rate' );
+					if ( $states ) {
+						$can_get_cost = 'all' === $mode ? ! in_array( false, $states, true ) : in_array( true, $states, true );
+					}
 				}
 
 				if ( ! $array_compa ) {
@@ -1212,7 +1575,9 @@ endforeach;
 					$debug_actual = self::debug_scalar_actual( $condition['condition'], $value_to_check );
 				}
 
-				if ( 'is_not' === $condition['operator'] ) {
+				if ( $locked_rule ) {
+					$can_get_cost = false;
+				} elseif ( 'is_not' === $condition['operator'] ) {
 					$can_get_cost = ! $can_get_cost;
 				}
 
@@ -1234,7 +1599,9 @@ endforeach;
 					);
 				}
 
-				if ( isset( $condition['action'] ) ) {
+				// A rule that does not apply must change nothing: its action only
+				// runs when the condition is met, as the settings page describes.
+				if ( $can_get_cost && isset( $condition['action'] ) ) {
 					if ( 'stop' === $condition['action'] ) {
 						break;
 					} elseif ( 'cancel' === $condition['action'] ) {
@@ -1535,10 +1902,13 @@ endforeach;
 			return __( 'items', 'easy-shipping-rate' );
 		}
 		if ( 'weight' === $type || 'dim_weight' === $type ) {
-			return 'kg';
+			return get_option( 'woocommerce_weight_unit' );
 		}
 		if ( 'volume' === $type ) {
 			return 'cm³';
+		}
+		if ( 'product_length' === $type || 'product_width' === $type || 'product_height' === $type ) {
+			return get_option( 'woocommerce_dimension_unit' );
 		}
 		return '';
 	}
@@ -1567,7 +1937,7 @@ endforeach;
 	private function debug_condition_detail( $condition ) {
 		$operator     = ( 'is_not' === $condition['operator'] ) ? __( 'is not', 'easy-shipping-rate' ) : __( 'is', 'easy-shipping-rate' );
 		$type         = $condition['condition'];
-		$choice_types = array( 'contains_shipping_class', 'user_roles', 'zipcode', 'city', 'state', 'country', 'contains_product' );
+		$choice_types = array( 'contains_shipping_class', 'user_roles', 'zipcode', 'city', 'state', 'country', 'contains_product', 'product_category', 'product_tag', 'product_type', 'coupon_code', 'day_of_week', 'product_on_sale', 'product_stock_status' );
 
 		if ( in_array( $type, $choice_types, true ) ) {
 			$choices = is_array( $condition['choices'] ) ? implode( ', ', $condition['choices'] ) : $condition['choices'];
@@ -1632,5 +2002,23 @@ endforeach;
 			'hidden'  => (bool) $hidden,
 		);
 		WC()->session->set( 'esraw_debug_reports', $reports );
+	}
+
+	/**
+	 * The plugin's own Contact page, opened on a pre-filled feature request so
+	 * the merchant only has to describe their case.
+	 *
+	 * @return string Empty when the contact page is unavailable.
+	 */
+	private function feedback_url() {
+		$analytics = function_exists( 'esraw_fs' ) ? \esraw_fs() : null;
+		if ( ! $analytics || ! $analytics->is_page_visible( 'contact' ) ) {
+			return '';
+		}
+
+		return $analytics->contact_url(
+			'feature_request',
+			__( 'The shipping rule I need is:', 'easy-shipping-rate' )
+		);
 	}
 }

@@ -9,6 +9,8 @@ return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
     'EasyShippingRate\\Activator' => $baseDir . '/src/Activator.php',
     'EasyShippingRate\\Admin\\Admin' => $baseDir . '/src/Admin/Admin.php',
+    'EasyShippingRate\\Admin\\GettingStarted' => $baseDir . '/src/Admin/GettingStarted.php',
+    'EasyShippingRate\\Admin\\ProFeatures' => $baseDir . '/src/Admin/ProFeatures.php',
     'EasyShippingRate\\Deactivator' => $baseDir . '/src/Deactivator.php',
     'EasyShippingRate\\Frontend\\Blocks\\FreeShippingNotice' => $baseDir . '/src/Frontend/Blocks/FreeShippingNotice.php',
     'EasyShippingRate\\Frontend\\Frontend' => $baseDir . '/src/Frontend/Frontend.php',

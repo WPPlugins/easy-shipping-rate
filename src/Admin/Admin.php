@@ -44,6 +44,9 @@ class Admin {
 	 */
 	const DONATE_URL = 'https://www.buymeacoffee.com/azouamauriac';
 
+	/** Raised the first time a method is saved, so newcomers are left in peace. */
+	const USED_OPTION = 'esraw_method_saved';
+
 	/**
 	 * @since    1.0.0
 	 * @access   private
@@ -102,17 +105,33 @@ class Admin {
 
 		$data = array(
 			'esraw_condition_choices'  => ShippingMethod::CONDITION_CHOICES,
-			'esraw_operator'           => ShippingMethod::OPERATOR,
+			// Paid-only conditions are shown but disabled, with a "(Pro)" marker.
+			'esraw_locked_conditions'      => ShippingMethod::locked_conditions(),
+			'esraw_pro_label'              => __( 'Pro', 'easy-shipping-rate' ),
+			'esraw_pro_url'                => ShippingMethod::pro_url(),
+			'esraw_operator'               => ShippingMethod::OPERATOR,
+			'esraw_operator_all'           => __( 'contains all of', 'easy-shipping-rate' ),
+			'esraw_multi_value_conditions' => ShippingMethod::MULTI_VALUE_CONDITIONS,
+			// The paid "contains all of" operator is listed but disabled, like locked conditions.
+			'esraw_locked_operators'   => ShippingMethod::locked_operators(),
+			'esraw_stock_statuses'     => ShippingMethod::stock_status_options(),
 			'esraw_condition_actions'  => ShippingMethod::CONDITIONS_ACTIONS,
 			'esraw_currency_symbol'    => get_woocommerce_currency_symbol(),
+			'esraw_weight_unit'        => get_option( 'woocommerce_weight_unit' ),
+			'esraw_dimension_unit'     => get_option( 'woocommerce_dimension_unit' ),
+			'esraw_missing_unit'       => __( 'No unit set in WooCommerce', 'easy-shipping-rate' ),
 			'esraw_ship_classes_array' => ShippingMethod::ship_classes_select_field(),
 			'esraw_user_roles'         => get_user_roles(),
 			'esraw_rule_templates'     => ShippingMethod::rule_templates(),
 			// On our method's page, WooCommerce's own extension suggestions are hidden.
 			'is_own_method_page'       => $this->is_own_method_instance_page(),
-			// Product search uses WC's native AJAX endpoint — no full product list needed.
+			'esraw_product_types'      => ShippingMethod::product_type_options(),
+			'esraw_days_of_week'       => ShippingMethod::day_of_week_options(),
+			// Product, category and tag searches use WC's native AJAX endpoints — no full lists needed.
 			'ajax_url'                 => admin_url( 'admin-ajax.php' ),
 			'search_products_nonce'    => wp_create_nonce( 'search-products' ),
+			'search_categories_nonce'  => wp_create_nonce( 'search-categories' ),
+			'search_taxonomy_nonce'    => wp_create_nonce( 'search-taxonomy-terms' ),
 			'inline_delete'            => array(
 				'enabled'    => self::INLINE_DELETE_ENABLED,
 				'remaining'  => $this->inline_delete_remaining(),
@@ -200,10 +219,8 @@ class Admin {
 	 * @return bool
 	 */
 	private function is_esraw_admin_screen( $hook_suffix ) {
-		// WooCommerce settings (where the method rules UI lives) and our import/export pages.
-		return 'woocommerce_page_wc-settings' === $hook_suffix
-			|| false !== strpos( $hook_suffix, 'easy_shipping_rate' )
-			|| false !== strpos( $hook_suffix, 'import-methods-esraw' );
+		// Plus the WooCommerce settings, where the method rules UI lives.
+		return 'woocommerce_page_wc-settings' === $hook_suffix || $this->is_esraw_page( $hook_suffix );
 	}
 
 	/**
@@ -218,9 +235,7 @@ class Admin {
 		if ( ! $screen ) {
 			return false;
 		}
-		return false !== strpos( $screen->id, 'easy_shipping_rate' )
-			|| false !== strpos( $screen->id, 'easy-shipping-import-export' )
-			|| 'woocommerce_page_wc-settings' === $screen->id;
+		return $this->is_esraw_page( $screen->id ) || 'woocommerce_page_wc-settings' === $screen->id;
 	}
 
 	/**
@@ -234,6 +249,10 @@ class Admin {
 			return false;
 		}
 		if ( ! $this->is_esraw_plugin_screen() ) {
+			return false;
+		}
+		// Nobody can judge a plugin they have not used yet.
+		if ( ! $this->has_used_plugin() ) {
 			return false;
 		}
 		// Clicking "Leave a review" hides the prompt for good; only a fresh
@@ -256,7 +275,7 @@ class Admin {
 	 * the page <head> instead of being inlined.
 	 */
 	public function enqueue_notice_styles() {
-		if ( ! $this->should_show_review_notice() ) {
+		if ( ! $this->should_show_review_notice() && ! $this->should_show_welcome_notice() ) {
 			return;
 		}
 
@@ -332,6 +351,80 @@ class Admin {
 	}
 
 	/**
+	 * One-time welcome notice shown right after the first activation, pointing the
+	 * user to where shipping is configured. Dismissed for good on any action.
+	 */
+	public function maybe_show_welcome_notice() {
+		if ( ! $this->should_show_welcome_notice() ) {
+			return;
+		}
+
+		$zones_url   = wp_nonce_url( add_query_arg( 'esraw_welcome_action', 'go' ), 'esraw-welcome' );
+		$dismiss_url = wp_nonce_url( add_query_arg( 'esraw_welcome_action', 'dismiss' ), 'esraw-welcome' );
+		?>
+		<div class="notice esraw-relative esraw-flex esraw-items-center esraw-gap-5 esraw-border-l-4 esraw-border-l-brand esraw-p-5">
+			<div class="esraw-flex esraw-h-12 esraw-w-12 esraw-shrink-0 esraw-items-center esraw-justify-center esraw-rounded-full esraw-bg-brand">
+				<span class="dashicons dashicons-cart esraw-text-white" aria-hidden="true"></span>
+			</div>
+			<div class="esraw-min-w-0 esraw-flex-1">
+				<h2 class="esraw-m-0 esraw-mb-1 esraw-p-0 esraw-text-lg esraw-font-bold esraw-text-gray-900">
+					<?php esc_html_e( 'Welcome to Easy Shipping Rate!', 'easy-shipping-rate' ); ?>
+				</h2>
+				<p class="esraw-m-0 esraw-mb-4 esraw-max-w-3xl esraw-p-0 esraw-text-sm esraw-leading-relaxed esraw-text-gray-700">
+					<?php esc_html_e( 'Build flexible, conditional shipping rates by adding an "Easy Shipping" method to any shipping zone — no code needed.', 'easy-shipping-rate' ); ?>
+				</p>
+				<div class="esraw-flex esraw-flex-wrap esraw-items-center esraw-gap-4">
+					<a href="<?php echo esc_url( $zones_url ); ?>" class="esraw-inline-flex esraw-items-center esraw-gap-2 esraw-rounded esraw-bg-brand esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-white esraw-no-underline esraw-shadow hover:esraw-bg-brand-dark">
+						<?php esc_html_e( 'Go to Shipping Zones', 'easy-shipping-rate' ); ?>
+						<span aria-hidden="true">&rarr;</span>
+					</a>
+					<a href="<?php echo esc_url( $dismiss_url ); ?>" class="esraw-text-sm esraw-text-gray-500 esraw-no-underline hover:esraw-text-gray-700"><?php esc_html_e( 'Dismiss', 'easy-shipping-rate' ); ?></a>
+				</div>
+			</div>
+			<a href="<?php echo esc_url( $dismiss_url ); ?>" class="esraw-absolute esraw-right-2 esraw-top-2 esraw-flex esraw-text-gray-400 esraw-no-underline hover:esraw-text-gray-700" aria-label="<?php esc_attr_e( 'Dismiss', 'easy-shipping-rate' ); ?>">
+				<span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
+			</a>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Handle the welcome notice buttons: both "Go to Shipping Zones" and "Dismiss"
+	 * hide the notice for good; "go" then forwards to the shipping settings.
+	 */
+	public function handle_welcome_notice_actions() {
+		if ( ! isset( $_GET['esraw_welcome_action'] ) ) {
+			return;
+		}
+		check_admin_referer( 'esraw-welcome' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			return;
+		}
+
+		$action = sanitize_key( wp_unslash( $_GET['esraw_welcome_action'] ) );
+		update_option( 'esraw_welcome_dismissed', 'yes' );
+		delete_option( 'esraw_show_welcome' );
+
+		if ( 'go' === $action ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=wc-settings&tab=shipping' ) );
+			exit;
+		}
+
+		wp_safe_redirect( remove_query_arg( array( 'esraw_welcome_action', '_wpnonce' ) ) );
+		exit;
+	}
+
+	/**
+	 * Whether the one-time welcome notice should be shown. Any administrator who
+	 * can manage WooCommerce sees it once, on any admin screen, until dismissed.
+	 *
+	 * @return bool
+	 */
+	private function should_show_welcome_notice() {
+		return current_user_can( 'manage_woocommerce' ) && 'yes' === get_option( 'esraw_show_welcome' );
+	}
+
+	/**
 	 * Initialize the shipping method class.
 	 */
 	public function init_shipping_method() {
@@ -350,9 +443,7 @@ class Admin {
 	}
 
 	/**
-	 * Register the two plugin admin pages:
-	 *   - Top-level: plugin settings (Hide method, Delete data on uninstall).
-	 *   - Submenu:   Import / Export.
+	 * Top-level menu: the plugin settings (Hide method, Delete data on uninstall).
 	 */
 	public function add_admin_menu() {
 		add_menu_page(
@@ -364,6 +455,12 @@ class Admin {
 			'dashicons-car',
 			56
 		);
+	}
+
+	/**
+	 * Registered separately, and last — see Plugin::LATE_MENU_PRIORITY.
+	 */
+	public function add_admin_submenus() {
 		add_submenu_page(
 			'easy_shipping_rate',
 			__( 'Import / Export', 'easy-shipping-rate' ),
@@ -399,6 +496,9 @@ class Admin {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Easy Shipping — Settings', 'easy-shipping-rate' ); ?></h1>
+			<p class="esraw-mb-4 esraw-mt-1 esraw-max-w-3xl esraw-text-sm esraw-text-gray-600">
+				<?php esc_html_e( 'These apply to all shipping zones and every Easy Shipping method — not just one zone or method.', 'easy-shipping-rate' ); ?>
+			</p>
 
 			<?php if ( $saved ) : ?>
 				<div class="notice notice-success is-dismissible">
@@ -406,12 +506,7 @@ class Admin {
 				</div>
 			<?php endif; ?>
 
-			<p>
-				<?php esc_html_e( 'Need to back up or migrate your shipping methods?', 'easy-shipping-rate' ); ?>
-				&nbsp;<a href="<?php echo esc_url( admin_url( 'admin.php?page=easy-shipping-import-export' ) ); ?>"><?php esc_html_e( 'Go to Import / Export →', 'easy-shipping-rate' ); ?></a>
-			</p>
-
-			<form method="POST">
+			<form method="POST" class="esraw-max-w-4xl esraw-rounded-lg esraw-border esraw-border-solid esraw-border-gray-200 esraw-bg-white esraw-px-6 esraw-py-1 esraw-shadow-sm">
 				<?php wp_nonce_field( 'esraw-save-settings', 'esraw_settings_nonce' ); ?>
 				<table class="form-table" role="presentation">
 					<?php echo $method->generate_settings_html( $method->get_form_fields(), false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -636,7 +731,7 @@ class Admin {
 		if ( ! $screen ) {
 			return false;
 		}
-		if ( false !== strpos( $screen->id, 'easy_shipping_rate' ) || false !== strpos( $screen->id, 'easy-shipping-import-export' ) ) {
+		if ( $this->is_esraw_page( $screen->id ) ) {
 			return true;
 		}
 		return 'woocommerce_page_wc-settings' === $screen->id && $this->is_own_method_instance_page();
@@ -661,6 +756,48 @@ class Admin {
 		}
 		$method = \WC_Shipping_Zones::get_shipping_method( $instance_id );
 		return $method && ShippingMethod::METHOD_ID === $method->id;
+	}
+
+	/**
+	 * Whether the given admin screen belongs to the plugin. Screen ids and hook
+	 * suffixes are built from the menu title, so they carry the page slug rather
+	 * than the menu slug — hence the search instead of a comparison.
+	 *
+	 * @param string $screen_id Screen id or hook suffix.
+	 * @return bool
+	 */
+	private function is_esraw_page( $screen_id ) {
+		$pages = array( 'easy_shipping_rate', 'easy-shipping-import-export', GettingStarted::PAGE_SLUG, ProFeatures::PAGE_SLUG );
+
+		foreach ( $pages as $page ) {
+			if ( false !== strpos( $screen_id, $page ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether a shipping method has ever been saved. Stores configured before this
+	 * was recorded are recognised by the methods they already have.
+	 *
+	 * @return bool
+	 */
+	private function has_used_plugin() {
+		if ( 'yes' === get_option( self::USED_OPTION ) ) {
+			return true;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'woocommerce_shipping_zone_methods';
+		$found = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT instance_id FROM {$table} WHERE method_id = %s LIMIT 1", ShippingMethod::METHOD_ID ) ); // phpcs:ignore WordPress.DB
+
+		if ( $found ) {
+			update_option( self::USED_OPTION, 'yes' );
+		}
+
+		return $found;
 	}
 
 	/**

@@ -16,6 +16,8 @@
 namespace EasyShippingRate;
 
 use EasyShippingRate\Admin\Admin;
+use EasyShippingRate\Admin\GettingStarted;
+use EasyShippingRate\Admin\ProFeatures;
 use EasyShippingRate\Frontend\Frontend;
 
 /**
@@ -32,6 +34,11 @@ use EasyShippingRate\Frontend\Frontend;
  * @subpackage Esraw/includes
  */
 class Plugin {
+
+	/**
+	 * Fallback used when the analytics SDK is absent — see late_menu_priority().
+	 */
+	const LATE_MENU_PRIORITY = 1000000000;
 
 	/**
 	 * The loader that's responsible for maintaining and registering all hooks that power
@@ -138,6 +145,10 @@ class Plugin {
 		$this->loader->add_action( 'woocommerce_shipping_init', $plugin_admin, 'init_shipping_method' );
 		$this->loader->add_filter( 'woocommerce_shipping_methods', $plugin_admin, 'add_easy_rate_shipping_method' );
 		$this->loader->add_action( 'admin_menu', $plugin_admin, 'add_admin_menu' );
+		$this->loader->add_action( 'admin_menu', $plugin_admin, 'add_admin_submenus', $this->late_menu_priority() );
+		$this->loader->add_action( 'admin_menu', GettingStarted::class, 'add_menu', $this->late_menu_priority() );
+		$this->loader->add_action( 'admin_menu', ProFeatures::class, 'add_menu', $this->late_menu_priority() );
+		$this->loader->add_action( 'admin_init', GettingStarted::class, 'maybe_redirect' );
 		$this->loader->add_action( 'woocommerce_shipping_zone_method_deleted', $plugin_admin, 'delete_shipping_conditions', 10, 1 );
 		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_delete_blocked_notice' );
 		// On the plugin's own screens, notices from other plugins are hidden so only ours show.
@@ -147,6 +158,10 @@ class Plugin {
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_review_prompt_actions' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_notice_styles' );
 		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_review_notice' );
+
+		// One-time welcome notice after first activation.
+		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_welcome_notice_actions' );
+		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_welcome_notice' );
 	}
 
 	/**
@@ -215,5 +230,16 @@ class Plugin {
 	 */
 	public function get_version() {
 		return $this->version;
+	}
+
+	/**
+	 * The plugin's secondary pages are added to the menu after everyone else.
+	 * While the analytics opt-in waits for an answer it claims the menu and
+	 * empties it, taking anything registered earlier with it.
+	 *
+	 * @return int
+	 */
+	private function late_menu_priority() {
+		return defined( 'WP_FS__LOWEST_PRIORITY' ) ? WP_FS__LOWEST_PRIORITY + 1 : self::LATE_MENU_PRIORITY;
 	}
 }
