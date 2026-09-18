@@ -1,13 +1,13 @@
 === Easy Shipping Rate for WooCommerce ===
-Contributors: azouamauriac
+Contributors: azouamauriac, freemius
 Donate link: https://www.buymeacoffee.com/azouamauriac
 Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
 Requires at least: 5.9
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 5.9
-WC tested up to: 10.8
-Stable tag: 1.4.0
+WC tested up to: 11.1
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,16 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 6. Adding the method to any WooCommerce shipping zone.
 
 == Changelog ==
+
+= 1.4.1 =
+**Changed**
+
+* The guided tour shown on a new, empty shipping method is switched off for now. It opened in the top-left corner of the screen, over the admin menu, and described three columns that were not on screen.
+
+**Fixed**
+
+* The review request was shown to merchants who had just created their first shipping method, before a single rule had been saved. It now waits until a rule has been saved and the store has been running it for a week.
+* The welcome notice appeared on the shipping settings themselves, where its only button led back to the page being read. It no longer shows there, so the method settings start at the top of the screen instead of below two notices.
 
 = 1.4.0 =
 **Added**

@@ -428,9 +428,10 @@ class ShippingMethod extends \WC_Shipping_Method {
 			$this->register_translated_strings();
 		}
 
-		// The store owner has now seen the plugin work — see Admin::has_used_plugin().
-		if ( $this->instance_id > 0 ) {
-			update_option( Admin::USED_OPTION, 'yes' );
+		// A method carrying rules is the plugin actually put to work, which is what
+		// the review prompt waits for.
+		if ( $this->instance_id > 0 && self::has_working_rule( $this->conditions_options ) ) {
+			Admin::note_first_rule_saved();
 		}
 
 		return $saved;
@@ -2020,5 +2021,22 @@ endforeach;
 			'feature_request',
 			__( 'The shipping rule I need is:', 'easy-shipping-rate' )
 		);
+	}
+
+	/**
+	 * Whether at least one rule has a condition picked. A row saved empty does
+	 * nothing at checkout, so it does not count as the plugin being put to work.
+	 *
+	 * @param array $conditions Saved condition rows.
+	 * @return bool
+	 */
+	private static function has_working_rule( $conditions ) {
+		foreach ( (array) $conditions as $row ) {
+			if ( is_array( $row ) && ! empty( $row['condition'] ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }

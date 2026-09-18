@@ -50,6 +50,7 @@ class Uninstaller {
 		delete_option( 'esraw_welcome_dismissed' );
 		delete_option( 'esraw_inline_delete_uses' );
 		delete_option( 'esraw_method_saved' );
+		delete_option( 'esraw_first_rule_saved' );
 		delete_option( 'esraw_usage_consent' );
 		delete_option( 'esraw_notify_pending' );
 		delete_option( 'esraw_notify_installed_sent' );

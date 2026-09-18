@@ -44,8 +44,17 @@ class Admin {
 	 */
 	const DONATE_URL = 'https://www.buymeacoffee.com/azouamauriac';
 
-	/** Raised the first time a method is saved, so newcomers are left in peace. */
-	const USED_OPTION = 'esraw_method_saved';
+	/**
+	 * Master switch for the first-use guided tour. Off for now; flip to true to
+	 * bring it back — the code stays in place.
+	 */
+	const TOUR_ENABLED = false;
+
+	/** When the store first saved a working rule, so newcomers are left in peace. */
+	const FIRST_RULE_OPTION = 'esraw_first_rule_saved';
+
+	/** Days of real use owed to the merchant before anything is asked of them. */
+	const REVIEW_DELAY_DAYS = 7;
 
 	/**
 	 * @since    1.0.0
@@ -125,6 +134,7 @@ class Admin {
 			'esraw_rule_templates'     => ShippingMethod::rule_templates(),
 			// On our method's page, WooCommerce's own extension suggestions are hidden.
 			'is_own_method_page'       => $this->is_own_method_instance_page(),
+			'tour_enabled'             => self::TOUR_ENABLED,
 			'esraw_product_types'      => ShippingMethod::product_type_options(),
 			'esraw_days_of_week'       => ShippingMethod::day_of_week_options(),
 			// Product, category and tag searches use WC's native AJAX endpoints — no full lists needed.
@@ -176,6 +186,18 @@ class Admin {
 		}
 		update_option( self::INLINE_DELETE_OPTION, $uses + $deleted );
 		return true;
+	}
+
+	/**
+	 * Record when the store first saved a working rule. The wait before the review
+	 * prompt is counted from there, and never restarted afterwards.
+	 */
+	public static function note_first_rule_saved() {
+		if ( (int) get_option( self::FIRST_RULE_OPTION, 0 ) > 0 ) {
+			return;
+		}
+
+		update_option( self::FIRST_RULE_OPTION, time() );
 	}
 
 	/**
@@ -251,8 +273,9 @@ class Admin {
 		if ( ! $this->is_esraw_plugin_screen() ) {
 			return false;
 		}
-		// Nobody can judge a plugin they have not used yet.
-		if ( ! $this->has_used_plugin() ) {
+		// Nobody can judge a plugin they have not used yet: a store needs a working
+		// rule, and a few days of it running, before the question means anything.
+		if ( ! $this->rules_in_use_long_enough() ) {
 			return false;
 		}
 		// Clicking "Leave a review" hides the prompt for good; only a fresh
@@ -416,12 +439,36 @@ class Admin {
 
 	/**
 	 * Whether the one-time welcome notice should be shown. Any administrator who
-	 * can manage WooCommerce sees it once, on any admin screen, until dismissed.
+	 * can manage WooCommerce sees it once, until dismissed — except while they are
+	 * setting shipping up, where the invitation to go and set shipping up only
+	 * gets in the way.
 	 *
 	 * @return bool
 	 */
 	private function should_show_welcome_notice() {
-		return current_user_can( 'manage_woocommerce' ) && 'yes' === get_option( 'esraw_show_welcome' );
+		if ( ! current_user_can( 'manage_woocommerce' ) || 'yes' !== get_option( 'esraw_show_welcome' ) ) {
+			return false;
+		}
+
+		return ! $this->is_shipping_settings_screen();
+	}
+
+	/**
+	 * Whether the request is one of the WooCommerce shipping settings screens: the
+	 * zone list, a zone, or a method inside one.
+	 *
+	 * @return bool
+	 */
+	private function is_shipping_settings_screen() {
+		$screen = get_current_screen();
+		if ( ! $screen || 'woocommerce_page_wc-settings' !== $screen->id ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check to scope display.
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+
+		return 'shipping' === $tab;
 	}
 
 	/**
@@ -779,25 +826,51 @@ class Admin {
 	}
 
 	/**
-	 * Whether a shipping method has ever been saved. Stores configured before this
-	 * was recorded are recognised by the methods they already have.
+	 * Whether the store has been running its own shipping rules long enough to
+	 * have an opinion worth asking for.
 	 *
 	 * @return bool
 	 */
-	private function has_used_plugin() {
-		if ( 'yes' === get_option( self::USED_OPTION ) ) {
-			return true;
+	private function rules_in_use_long_enough() {
+		$since = $this->first_rule_date();
+
+		return $since > 0 && time() >= $since + self::REVIEW_DELAY_DAYS * DAY_IN_SECONDS;
+	}
+
+	/**
+	 * When the first rule was saved. Stores that already had rules before this was
+	 * recorded start counting from the moment they are first seen, so the prompt is
+	 * never brought forward on a guess.
+	 *
+	 * @return int Unix timestamp, or 0 when no rule has ever been saved.
+	 */
+	private function first_rule_date() {
+		$stored = get_option( self::FIRST_RULE_OPTION, '' );
+		if ( '' !== $stored ) {
+			return (int) $stored;
 		}
 
+		$since = $this->has_saved_rule() ? time() : 0;
+		update_option( self::FIRST_RULE_OPTION, $since );
+
+		return $since;
+	}
+
+	/**
+	 * Whether any shipping method holds at least one saved rule. A method whose
+	 * rules were never written stores an empty list.
+	 *
+	 * @return bool
+	 */
+	private function has_saved_rule() {
 		global $wpdb;
-		$table = $wpdb->prefix . 'woocommerce_shipping_zone_methods';
-		$found = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT instance_id FROM {$table} WHERE method_id = %s LIMIT 1", ShippingMethod::METHOD_ID ) ); // phpcs:ignore WordPress.DB
 
-		if ( $found ) {
-			update_option( self::USED_OPTION, 'yes' );
-		}
-
-		return $found;
+		return (bool) $wpdb->get_var( // phpcs:ignore WordPress.DB
+			$wpdb->prepare(
+				"SELECT option_id FROM {$wpdb->options} WHERE option_name REGEXP %s AND option_value NOT IN ('', 'a:0:{}') LIMIT 1",
+				'^' . ShippingMethod::METHOD_ID . '[0-9]+$'
+			)
+		);
 	}
 
 	/**

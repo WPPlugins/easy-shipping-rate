@@ -12,7 +12,6 @@
 
 namespace EasyShippingRate;
 
-use EasyShippingRate\Admin\Admin;
 use EasyShippingRate\Admin\GettingStarted;
 
 /**
@@ -36,9 +35,9 @@ class Activator {
 	public static function activate() {
 		Notifications::on_activation();
 		// A fresh install starts over: the review prompt comes back, but only once
-		// the plugin has been put to work again.
+		// the plugin has been put to work again. The days already spent using it
+		// are kept, so reactivating does not reset the wait.
 		delete_option( 'esraw_review_done' );
-		delete_option( Admin::USED_OPTION );
 
 		// Welcome notice: shown once, unless a previous install already dismissed it.
 		if ( 'yes' !== get_option( 'esraw_welcome_dismissed' ) ) {

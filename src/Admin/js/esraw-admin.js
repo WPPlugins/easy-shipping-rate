@@ -409,8 +409,7 @@
 		// Collapsing must come after the selects are enhanced: selectWoo measures
 		// its controls at initialization, and hidden elements measure wrong.
 		if (esr_vars.is_own_method_page) {
-			init_section_toggles();
-			maybe_start_tour();
+			maybe_start_tour(init_section_toggles());
 		}
 
 		// First-use guided tour: on an empty method, a 3-step sequence points at the
@@ -421,11 +420,16 @@
 		function mark_tour_seen() {
 			try { window.localStorage.setItem('esraw_tour_done', 'yes'); } catch (e) {}
 		}
-		function maybe_start_tour() {
+		function maybe_start_tour(open_rules_section) {
+			if (!esr_vars.tour_enabled) { return; }
 			if (tour_seen()) { return; }
 			var $table = $('#esr-woo-table');
 			if (!$table.length) { return; }
 			if ($table.find('tbody tr:not(.esr-empty-state)').length) { return; }
+			if (open_rules_section) { open_rules_section(); }
+			// The tips describe columns: with the rules table still out of sight
+			// there is nothing to point at, so the tour waits for another day.
+			if (!$table.find('thead th').eq(1).is(':visible')) { return; }
 			var steps = [
 				{ th: 1, title: 'Condition', text: 'Pick what the rule checks — cart total, weight, location, products and more.' },
 				{ th: 2, title: 'Cost', text: 'Enter a fixed amount (e.g. 5) or a formula like 5+[qty]*1.50.' },
@@ -469,6 +473,7 @@
 			$card.on('click', '.esraw-tour-skip', finish);
 			$(window).on('resize.esrawTour', function () { if ($card.parent().length) { render(); } });
 			$('body').append($card);
+			$table[0].scrollIntoView({ block: 'center' });
 			render();
 		}
 
@@ -477,6 +482,8 @@
 		// sections at a glance and opens only what they need. Nothing is moved in
 		// the DOM — elements are only shown or hidden — so the WooCommerce table
 		// styling is left intact.
+		//
+		// Returns a way to open the rules section, or nothing when there is none.
 		function init_section_toggles() {
 			var $rulesTr = $('#esr-woo-table').closest('tr');
 			var sections = [];
@@ -505,10 +512,12 @@
 					// A method that already has rules opens on them: they are what
 					// the merchant came back for.
 					open: $('#esr-woo-table tbody tr:not(.esr-empty-state)').length > 0,
+					rules: true,
 				});
 			}
 
 			var toggles = [];
+			var open_rules_section = null;
 			sections.forEach(function (section, index) {
 				if (!section.$parts.length || !section.$title.length) { return; }
 				// The first section (General Settings) holds the essentials and
@@ -521,6 +530,12 @@
 				// hidden utility, which is generated after the display ones.
 				section.$parts.toggleClass('esraw-hidden', !open);
 				toggles.push({ $box: $box, $parts: section.$parts });
+
+				if (section.rules) {
+					open_rules_section = function () {
+						if (!$box.prop('checked')) { $box.prop('checked', true).trigger('change'); }
+					};
+				}
 
 				$box.on('change', function () {
 					section.$parts.toggleClass('esraw-hidden', !this.checked);
@@ -548,6 +563,8 @@
 					}
 				});
 			});
+
+			return open_rules_section;
 		}
 
 		function create_content(p) {
