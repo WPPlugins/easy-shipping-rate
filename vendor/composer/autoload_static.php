@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitf375ccd473df2e60f373ff3caa746660
+class ComposerStaticInit408b5669348af93cf346033723e58ee3
 {
     public static $files = array (
         '8d50dc88e56bace65e1e72f6017983ed' => __DIR__ . '/..' . '/freemius/wordpress-sdk/start.php',
@@ -38,6 +38,42 @@ class ComposerStaticInitf375ccd473df2e60f373ff3caa746660
         'EasyShippingRate\\Loader' => __DIR__ . '/../..' . '/src/Loader.php',
         'EasyShippingRate\\Notifications' => __DIR__ . '/../..' . '/src/Notifications.php',
         'EasyShippingRate\\Plugin' => __DIR__ . '/../..' . '/src/Plugin.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\Bracket' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/Bracket.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\Calculator' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/Calculator.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\MalformedExpression' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/MalformedExpression.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\Operator' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/Operator.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\Sequence' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/Sequence.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\ShuntingYard' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/ShuntingYard.php',
+        'EasyShippingRate\\Rules\\Arithmetic\\Tokenizer' => __DIR__ . '/../..' . '/src/Rules/Arithmetic/Tokenizer.php',
+        'EasyShippingRate\\Rules\\Conditions' => __DIR__ . '/../..' . '/src/Rules/Conditions.php',
+        'EasyShippingRate\\Rules\\Conditions\\AppliedCoupon' => __DIR__ . '/../..' . '/src/Rules/Conditions/AppliedCoupon.php',
+        'EasyShippingRate\\Rules\\Conditions\\CartFigure' => __DIR__ . '/../..' . '/src/Rules/Conditions/CartFigure.php',
+        'EasyShippingRate\\Rules\\Conditions\\CartValues' => __DIR__ . '/../..' . '/src/Rules/Conditions/CartValues.php',
+        'EasyShippingRate\\Rules\\Conditions\\CategoryInCart' => __DIR__ . '/../..' . '/src/Rules/Conditions/CategoryInCart.php',
+        'EasyShippingRate\\Rules\\Conditions\\Condition' => __DIR__ . '/../..' . '/src/Rules/Conditions/Condition.php',
+        'EasyShippingRate\\Rules\\Conditions\\CustomerCity' => __DIR__ . '/../..' . '/src/Rules/Conditions/CustomerCity.php',
+        'EasyShippingRate\\Rules\\Conditions\\CustomerCountry' => __DIR__ . '/../..' . '/src/Rules/Conditions/CustomerCountry.php',
+        'EasyShippingRate\\Rules\\Conditions\\CustomerDetail' => __DIR__ . '/../..' . '/src/Rules/Conditions/CustomerDetail.php',
+        'EasyShippingRate\\Rules\\Conditions\\CustomerPostcode' => __DIR__ . '/../..' . '/src/Rules/Conditions/CustomerPostcode.php',
+        'EasyShippingRate\\Rules\\Conditions\\CustomerRole' => __DIR__ . '/../..' . '/src/Rules/Conditions/CustomerRole.php',
+        'EasyShippingRate\\Rules\\Conditions\\CustomerState' => __DIR__ . '/../..' . '/src/Rules/Conditions/CustomerState.php',
+        'EasyShippingRate\\Rules\\Conditions\\DayOfWeek' => __DIR__ . '/../..' . '/src/Rules/Conditions/DayOfWeek.php',
+        'EasyShippingRate\\Rules\\Conditions\\ProductDimension' => __DIR__ . '/../..' . '/src/Rules/Conditions/ProductDimension.php',
+        'EasyShippingRate\\Rules\\Conditions\\ProductInCart' => __DIR__ . '/../..' . '/src/Rules/Conditions/ProductInCart.php',
+        'EasyShippingRate\\Rules\\Conditions\\ProductOnSale' => __DIR__ . '/../..' . '/src/Rules/Conditions/ProductOnSale.php',
+        'EasyShippingRate\\Rules\\Conditions\\Reading' => __DIR__ . '/../..' . '/src/Rules/Conditions/Reading.php',
+        'EasyShippingRate\\Rules\\Conditions\\ShippingClassInCart' => __DIR__ . '/../..' . '/src/Rules/Conditions/ShippingClassInCart.php',
+        'EasyShippingRate\\Rules\\Conditions\\StockStatusInCart' => __DIR__ . '/../..' . '/src/Rules/Conditions/StockStatusInCart.php',
+        'EasyShippingRate\\Rules\\Conditions\\TagInCart' => __DIR__ . '/../..' . '/src/Rules/Conditions/TagInCart.php',
+        'EasyShippingRate\\Rules\\Conditions\\TimeOfDay' => __DIR__ . '/../..' . '/src/Rules/Conditions/TimeOfDay.php',
+        'EasyShippingRate\\Rules\\Conditions\\TypeInCart' => __DIR__ . '/../..' . '/src/Rules/Conditions/TypeInCart.php',
+        'EasyShippingRate\\Rules\\CostFormula' => __DIR__ . '/../..' . '/src/Rules/CostFormula.php',
+        'EasyShippingRate\\Rules\\ListMatcher' => __DIR__ . '/../..' . '/src/Rules/ListMatcher.php',
+        'EasyShippingRate\\Rules\\PostcodePattern' => __DIR__ . '/../..' . '/src/Rules/PostcodePattern.php',
+        'EasyShippingRate\\Rules\\Quote' => __DIR__ . '/../..' . '/src/Rules/Quote.php',
+        'EasyShippingRate\\Rules\\RuleSanitizer' => __DIR__ . '/../..' . '/src/Rules/RuleSanitizer.php',
+        'EasyShippingRate\\Rules\\TimeRange' => __DIR__ . '/../..' . '/src/Rules/TimeRange.php',
+        'EasyShippingRate\\Rules\\Trace' => __DIR__ . '/../..' . '/src/Rules/Trace.php',
         'EasyShippingRate\\ShippingMethod' => __DIR__ . '/../..' . '/src/ShippingMethod.php',
         'EasyShippingRate\\Uninstaller' => __DIR__ . '/../..' . '/src/Uninstaller.php',
     );
@@ -45,9 +81,9 @@ class ComposerStaticInitf375ccd473df2e60f373ff3caa746660
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitf375ccd473df2e60f373ff3caa746660::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitf375ccd473df2e60f373ff3caa746660::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitf375ccd473df2e60f373ff3caa746660::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit408b5669348af93cf346033723e58ee3::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit408b5669348af93cf346033723e58ee3::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit408b5669348af93cf346033723e58ee3::$classMap;
 
         }, null, ClassLoader::class);
     }

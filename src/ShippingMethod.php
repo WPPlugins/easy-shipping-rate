@@ -5,6 +5,14 @@ namespace EasyShippingRate;
 use Automattic\WooCommerce\Utilities\NumberUtil;
 use EasyShippingRate\Admin\Admin;
 use EasyShippingRate\Admin\GettingStarted;
+use EasyShippingRate\Rules\Conditions;
+use EasyShippingRate\Rules\Conditions\CartFigure;
+use EasyShippingRate\Rules\Conditions\Reading;
+use EasyShippingRate\Rules\Conditions\ShippingClassInCart;
+use EasyShippingRate\Rules\CostFormula;
+use EasyShippingRate\Rules\Quote;
+use EasyShippingRate\Rules\RuleSanitizer;
+use EasyShippingRate\Rules\Trace;
 use function EasyShippingRate\Support\get_cart_volume;
 use function EasyShippingRate\Support\get_user_roles;
 use function EasyShippingRate\Support\is_premium;
@@ -29,6 +37,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 	const METHOD_VISIBILITY          = 'method_visibility';
 	const METHOD_DEFAULT             = 'method_DEFAULT';
 	const METHOD_MINIMUM_COST        = 'method_minimum_cost';
+	const METHOD_MINIMUM_COST_MODE   = 'method_minimum_cost_mode';
 	const METHOD_MAXIMUM_COST        = 'method_maximum_cost';
 	const METHOD_ESTIMATED_DELIVERY  = 'method_estimated_delivery';
 	const METHOD_RULE_CALCULATION    = 'method_rule_calculation';
@@ -411,7 +420,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 		if ( isset( $_POST['esr_securite_nonce'] ) && wp_verify_nonce( sanitize_key( wp_unslash( $_POST['esr_securite_nonce'] ) ), 'esr-security' ) ) {
 			$old_conditions    = (array) get_option( $this->conditions_option_key, array() );
 			$posted_conditions = ( isset( $_POST[ $this->conditions_key ] ) && is_array( $_POST[ $this->conditions_key ] ) ) ? wp_unslash( $_POST[ $this->conditions_key ] ) : array();
-			$clean_conditions  = self::sanitize_conditions( $posted_conditions );
+			$clean_conditions  = RuleSanitizer::sanitize( $posted_conditions );
 
 			// Enforce the inline-delete donation gate on the server, so it cannot
 			// be bypassed from the browser. Over the quota, keep the old rules.
@@ -435,6 +444,22 @@ class ShippingMethod extends \WC_Shipping_Method {
 		}
 
 		return $saved;
+	}
+
+	/**
+	 * Only the paid version may change how the minimum cost applies; the free
+	 * version keeps what the method already had.
+	 *
+	 * @param string $key   Field key.
+	 * @param mixed  $value Posted value.
+	 * @return string
+	 */
+	public function validate_method_minimum_cost_mode_field( $key, $value ) {
+		if ( ! is_premium() || ! in_array( $value, array( 'floor', 'fee' ), true ) ) {
+			return $this->get_instance_option( $key );
+		}
+
+		return $value;
 	}
 
 	/**
@@ -493,163 +518,35 @@ class ShippingMethod extends \WC_Shipping_Method {
 	}
 
 	/**
-	 * Sanitize posted condition rows before persisting them, so the settings
-	 * form cannot write arbitrary data to the database.
+	 * Work out what a rule charges: a plain amount ("12.50"), or a formula over
+	 * the cart ("5+[qty]*1.50", "[subtotal]*0.08").
 	 *
-	 * @param array $conditions Raw, unslashed condition rows from the request.
-	 * @return array Sanitized condition rows.
-	 */
-	private static function sanitize_conditions( $conditions ) {
-		$clean = array();
-		foreach ( (array) $conditions as $row_key => $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
-			}
-			$clean_row = array();
-			foreach ( $row as $field => $value ) {
-				$field = sanitize_key( $field );
-				if ( is_array( $value ) ) {
-					$clean_row[ $field ] = array_map( 'sanitize_text_field', $value );
-				} else {
-					$clean_row[ $field ] = sanitize_text_field( $value );
-				}
-			}
-			$clean[ absint( $row_key ) ] = $clean_row;
-		}
-		return $clean;
-	}
-
-	/**
-	 * Resolve a rule cost: either a plain number ("12.50") or a formula using
-	 * cart tokens ("5 + [qty]*1.50", "[subtotal]*0.08").
-	 *
-	 * @param string $cost    Raw cost saved on the rule.
-	 * @param array  $package Shipping package, source of the subtotal token.
+	 * @param string $cost    Cost saved on the rule.
+	 * @param array  $package Shipping package the customer is being quoted for.
 	 * @return float
 	 */
 	private function resolve_rule_cost( $cost, $package ) {
-		$cost = (string) $cost;
-		if ( false === strpos( $cost, '[' ) ) {
-			return (float) $cost;
-		}
+		// Measuring the cart is only worth it for a formula.
+		$cart_values = CostFormula::is_formula( $cost ) ? $this->cart_values( $package ) : array();
 
-		$tokens = array(
-			'[qty]'         => WC()->cart->get_cart_contents_count(),
-			'[items]'       => count( WC()->cart->get_cart() ),
-			'[weight]'      => WC()->cart->get_cart_contents_weight(),
-			'[subtotal]'    => isset( $package['cart_subtotal'] ) ? $package['cart_subtotal'] : 0,
-			'[subtotal_ex]' => WC()->cart->get_subtotal(),
-			'[volume]'      => get_cart_volume(),
-		);
-
-		$expression = $cost;
-		foreach ( $tokens as $token => $value ) {
-			// %F keeps the decimal point locale-independent.
-			$expression = str_ireplace( $token, sprintf( '%.6F', (float) $value ), $expression );
-		}
-
-		return self::evaluate_formula( $expression );
+		return CostFormula::resolve( $cost, $cart_values );
 	}
 
 	/**
-	 * Safely evaluate a basic arithmetic expression (+ - * / and parentheses).
-	 * wp.org forbids eval(), so this is a small shunting-yard evaluator; any
-	 * malformed input yields 0 instead of an error.
+	 * The cart figures a cost formula can be written with.
 	 *
-	 * @param string $expression Expression with tokens already substituted.
-	 * @return float
+	 * @param array $package Shipping package the customer is being quoted for.
+	 * @return array
 	 */
-	private static function evaluate_formula( $expression ) {
-		if ( ! preg_match( '/^[0-9+\-*\/(). ]+$/', $expression ) ) {
-			return 0.0;
-		}
-		preg_match_all( '/\d+\.?\d*|\.\d+|[+\-*\/()]/', $expression, $matches );
-		$tokens = $matches[0];
-		if ( empty( $tokens ) ) {
-			return 0.0;
-		}
-
-		$precedence = array(
-			'+' => 1,
-			'-' => 1,
-			'*' => 2,
-			'/' => 2,
-			'u' => 3, // Unary minus.
+	private function cart_values( $package ) {
+		return array(
+			'qty'         => WC()->cart->get_cart_contents_count(),
+			'items'       => count( WC()->cart->get_cart() ),
+			'weight'      => WC()->cart->get_cart_contents_weight(),
+			'subtotal'    => isset( $package['cart_subtotal'] ) ? $package['cart_subtotal'] : 0,
+			'subtotal_ex' => WC()->cart->get_subtotal(),
+			'volume'      => get_cart_volume(),
 		);
-		$output     = array();
-		$stack      = array();
-		$prev       = null;
-
-		// Shunting-yard: infix to postfix.
-		foreach ( $tokens as $token ) {
-			if ( is_numeric( $token ) ) {
-				$output[] = (float) $token;
-			} elseif ( '(' === $token ) {
-				$stack[] = $token;
-			} elseif ( ')' === $token ) {
-				while ( ! empty( $stack ) && '(' !== end( $stack ) ) {
-					$output[] = array_pop( $stack );
-				}
-				if ( empty( $stack ) ) {
-					return 0.0; // Unbalanced parentheses.
-				}
-				array_pop( $stack );
-			} else {
-				$after_operand = null !== $prev && '(' !== $prev && ! isset( $precedence[ $prev ] );
-				if ( ! $after_operand ) {
-					if ( '-' === $token ) {
-						$stack[] = 'u';
-						$prev    = '-';
-						continue;
-					}
-					return 0.0; // Operator without a left operand ("*5", "5+*2").
-				}
-				while ( ! empty( $stack ) && isset( $precedence[ end( $stack ) ] ) && $precedence[ end( $stack ) ] >= $precedence[ $token ] ) {
-					$output[] = array_pop( $stack );
-				}
-				$stack[] = $token;
-			}
-			$prev = $token;
-		}
-		while ( ! empty( $stack ) ) {
-			$op = array_pop( $stack );
-			if ( '(' === $op ) {
-				return 0.0;
-			}
-			$output[] = $op;
-		}
-
-		// Evaluate the postfix sequence.
-		$result = array();
-		foreach ( $output as $token ) {
-			if ( is_float( $token ) ) {
-				$result[] = $token;
-				continue;
-			}
-			if ( 'u' === $token ) {
-				if ( empty( $result ) ) {
-					return 0.0;
-				}
-				$result[] = -array_pop( $result );
-				continue;
-			}
-			if ( count( $result ) < 2 ) {
-				return 0.0;
-			}
-			$b = array_pop( $result );
-			$a = array_pop( $result );
-			if ( '+' === $token ) {
-				$result[] = $a + $b;
-			} elseif ( '-' === $token ) {
-				$result[] = $a - $b;
-			} elseif ( '*' === $token ) {
-				$result[] = $a * $b;
-			} else {
-				$result[] = 0.0 === (float) $b ? 0.0 : $a / $b;
-			}
-		}
-
-		return 1 === count( $result ) ? round( (float) $result[0], 4 ) : 0.0;
 	}
 
 	/**
@@ -812,7 +709,19 @@ class ShippingMethod extends \WC_Shipping_Method {
 				'type'        => 'price',
 				'label'       => ' ',
 				'default'     => null,
-				'description' => __( 'Shipping will never be cheaper than this, even if your rules calculate a lower amount.', 'easy-shipping-rate' ),
+				'description' => __( 'Shipping never costs less than this. By default, the minimum replaces a lower price from your rules and is never added to a higher one: with a minimum of 5, a rule charging 2 costs 5 and a rule charging 10 costs 10.', 'easy-shipping-rate' ),
+				'desc_tip'    => false,
+			),
+			self::METHOD_MINIMUM_COST_MODE   => array(
+				'title'       => __( 'How the minimum cost applies', 'easy-shipping-rate' ) . ( is_premium() ? '' : ' (' . __( 'Pro', 'easy-shipping-rate' ) . ')' ),
+				'type'        => 'select',
+				'default'     => $this->default_minimum_cost_mode(),
+				'disabled'    => ! is_premium(),
+				'options'     => array(
+					'floor' => __( 'Charge the minimum only when the rules cost less', 'easy-shipping-rate' ),
+					'fee'   => __( 'Add the minimum to what the rules charge', 'easy-shipping-rate' ),
+				),
+				'description' => __( 'Example: with a minimum of 5 and a rule charging 10, the customer pays 10 with the first choice and 15 with the second.', 'easy-shipping-rate' ) . self::pro_link(),
 				'desc_tip'    => false,
 			),
 			self::METHOD_MAXIMUM_COST        => array(
@@ -1213,102 +1122,6 @@ endforeach;
 		<?php
 	}
 
-	/**
-	 * Match cart values against the selected list values for the chosen operator.
-	 * "all" requires every selected value to be present; otherwise a single
-	 * overlap is enough (the "is / is not" negation is applied by the caller).
-	 *
-	 * @param array  $cart_values Values found in the cart.
-	 * @param mixed  $choices     Values saved on the rule.
-	 * @param string $operator    is | is_not | all.
-	 * @return bool
-	 */
-	private static function list_match( $cart_values, $choices, $operator ) {
-		$choices = (array) $choices;
-		// A rule saved while the paid version was active falls back to a simple
-		// overlap once the store runs the free build again.
-		if ( 'all' === $operator && is_premium() ) {
-			return $choices && ! array_diff( $choices, $cart_values );
-		}
-		return (bool) array_intersect( $cart_values, $choices );
-	}
-
-	/**
-	 * Whether a time "HH:MM" falls inside a From–To window. An empty bound means
-	 * "no limit" on that side; a window whose end is before its start (e.g.
-	 * 22:00–06:00) is treated as spanning midnight.
-	 *
-	 * @param string $now  Current time as HH:MM.
-	 * @param string $from Start time as HH:MM, or empty.
-	 * @param string $to   End time as HH:MM, or empty.
-	 * @return bool
-	 */
-	private static function time_in_range( $now, $from, $to ) {
-		if ( '' === $from && '' === $to ) {
-			return false;
-		}
-		if ( '' === $from ) {
-			return $now <= $to;
-		}
-		if ( '' === $to ) {
-			return $now >= $from;
-		}
-		if ( $from <= $to ) {
-			return $now >= $from && $now <= $to;
-		}
-		return $now >= $from || $now <= $to;
-	}
-
-	/**
-	 * Match a customer postcode against a comma-separated list of patterns.
-	 *
-	 * Free: exact matches only (e.g. "75001,75002").
-	 * Pro:  also unlocks wildcards ("75*") and numeric ranges ("1000-2000"),
-	 *       gated behind esraw_is_premium() so the free build ignores them.
-	 *
-	 * @param string $postcode Customer shipping postcode.
-	 * @param string $patterns Comma-separated patterns saved on the rule.
-	 * @return bool
-	 */
-	private static function postcode_matches( $postcode, $patterns ) {
-		$postcode = strtoupper( trim( (string) $postcode ) );
-		$premium  = is_premium();
-
-		foreach ( explode( ',', (string) $patterns ) as $pattern ) {
-			$pattern = strtoupper( trim( $pattern ) );
-			if ( '' === $pattern ) {
-				continue;
-			}
-
-			// Exact match — the only behaviour available in the free version.
-			if ( $postcode === $pattern ) {
-				return true;
-			}
-
-			if ( ! $premium ) {
-				continue;
-			}
-
-			// Pro: numeric range, e.g. "1000-2000".
-			if ( preg_match( '/^(\d+)\s*-\s*(\d+)$/', $pattern, $range ) && ctype_digit( $postcode ) ) {
-				if ( (int) $postcode >= (int) $range[1] && (int) $postcode <= (int) $range[2] ) {
-					return true;
-				}
-				continue;
-			}
-
-			// Pro: wildcard, e.g. "75*" or "SW1*".
-			if ( false !== strpos( $pattern, '*' ) ) {
-				$regex = '/^' . str_replace( '\*', '.*', preg_quote( $pattern, '/' ) ) . '$/';
-				if ( preg_match( $regex, $postcode ) ) {
-					return true;
-				}
-			}
-		}
-
-		return false;
-	}
-
 	public static function ship_classes_select_field() {
 		$shipping_classes     = WC()->shipping()->get_shipping_classes();
 		$ship_classes_options = array();
@@ -1325,337 +1138,219 @@ endforeach;
 	 * @return array
 	 */
 	public function find_shipping_classes( $package ) {
-		$found_shipping_classes = array();
-
-		foreach ( $package['contents'] as $values ) {
-			if ( $values['data']->needs_shipping() ) {
-				$found_class              = $values['data']->get_shipping_class();
-				$found_shipping_classes[] = $found_class;
-			}
-		}
-
-		return $found_shipping_classes;
+		return ShippingClassInCart::classes_in( (array) $package );
 	}
 
 	/**
-	 * Calculate_shipping function.
+	 * Price this shipping method for a cart.
 	 *
-	 * @param mixed $package comment.
+	 * @param mixed $package Shipping package being quoted.
 	 * @return void
 	 */
 	public function calculate_shipping( $package = array() ) {
 		if ( ! $this->is_visible_for_user() ) {
 			return;
 		}
-		$collect_debug = $this->debug_is_enabled();
-		$debug_rules   = array();
-		$debug_notes   = array();
-		$cost          = 0;
-		$label         = $this->get_translated_instance_option( self::METHOD_TITLE, 'Method title', $this->title );
+
+		$trace = new Trace( $this->debug_is_enabled() );
+
+		// Free shipping was already granted by a coupon, a postcode or the
+		// minimum amount, so the rules have nothing left to decide.
 		if ( $this->is_free_shipping ) {
-			$cost  = 0;
-			$label = $this->get_translated_instance_option( self::METHOD_FREE_SHIPPING_LABEL, 'Free shipping label', $this->title );
-			if ( $collect_debug ) {
-				$debug_notes[] = __( 'Free shipping is active — triggered by a coupon, postcode or minimum amount. The pricing rules below were not evaluated.', 'easy-shipping-rate' );
-			}
-		} else {
-			$cost           = $this->get_instance_option( self::METHOD_MINIMUM_COST, 0 );
-			$conditions_ops = $this->conditions_options;
-			$matched_costs  = array();
-			$rule_number    = 0;
-			foreach ( $conditions_ops as $condition_row => $condition ) {
-				++$rule_number;
-				// A paid rule never applies on the free build, so it changes neither the
-				// cost nor the course of the evaluation.
-				$locked_rule    = ! is_premium() && in_array( $condition['condition'], self::PREMIUM_CONDITIONS, true );
-				$array_compa    = false;
-				$value_to_check = null;
-				$debug_actual   = '';
-				if ( 'subtotal' === $condition['condition'] ) {
-					$value_to_check = $package['cart_subtotal'];
-				} elseif ( 'subtotal_ex' === $condition['condition'] ) {
-					$value_to_check = WC()->cart->get_subtotal();
-				} elseif ( 'quantity' === $condition['condition'] ) {
-					$value_to_check = WC()->cart->get_cart_contents_count();
-				} elseif ( 'cart_line_item' === $condition['condition'] ) {
-					$value_to_check = count( WC()->cart->get_cart() );
-				} elseif ( 'weight' === $condition['condition'] ) {
-					$value_to_check = WC()->cart->get_cart_contents_weight();
-				} elseif ( 'volume' === $condition['condition'] ) {
-					$value_to_check = get_cart_volume();
-				} elseif ( 'dim_weight' === $condition['condition'] ) {
-					$cart_vol = get_cart_volume();
-					$dim_fact = $this->get_option( self::METHOD_DIM_FACTOR );
-					if ( $dim_fact ) {
-						$value_to_check = $cart_vol / $dim_fact;
-					}
-				}
-
-				$can_get_cost = false;
-				if ( 'contains_shipping_class' === $condition['condition'] ) {
-					$find_ship_class = $this->find_shipping_classes( $package );
-					$array_compa     = true;
-					$debug_actual    = $find_ship_class ? implode( ', ', $find_ship_class ) : '—';
-					$can_get_cost    = self::list_match( $find_ship_class, $condition['choices'], $condition['operator'] );
-				} elseif ( 'user_roles' === $condition['condition'] ) {
-					if ( is_user_logged_in() ) {
-						$user         = wp_get_current_user();
-						$current_role = (array) $user->roles;
-					} else {
-						$current_role = 'not_login';
-					}
-
-					$array_compa  = true;
-					$debug_actual = implode( ', ', (array) $current_role );
-					if ( array_intersect( $current_role, $condition['choices'] ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'zipcode' === $condition['condition'] ) {
-					$customer_post_code = WC()->customer->get_shipping_postcode();
-
-					$array_compa  = true;
-					$debug_actual = $customer_post_code;
-					if ( self::postcode_matches( $customer_post_code, $condition['choices'] ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'city' === $condition['condition'] ) {
-					$customer_city      = WC()->customer->get_shipping_city();
-					$p_city_slice       = explode( ',', $condition['choices'] );
-					$p_city_slice_lower = array_map(
-						function ( $p ) {
-							return strtolower( $p );
-						},
-						$p_city_slice
-					);
-
-					$array_compa  = true;
-					$debug_actual = $customer_city;
-					if ( in_array( strtolower( $customer_city ), $p_city_slice_lower, true ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'state' === $condition['condition'] ) {
-					$states                  = WC()->countries->get_states( WC()->customer->get_shipping_country() );
-					$customer_state          = ! empty( $states[ WC()->customer->get_shipping_state() ] ) ? $states[ WC()->customer->get_shipping_state() ] : null;
-						$p_state_slice       = explode( ',', $condition['choices'] );
-						$p_state_slice_lower = array_map(
-							function ( $p ) {
-								return strtolower( $p );
-							},
-							$p_state_slice
-						);
-						$array_compa         = true;  // Flags conditions that use a list of choices instead of operand ranges.
-						$debug_actual        = $customer_state;
-					if ( in_array( strtolower( $customer_state ), $p_state_slice_lower, true ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'country' === $condition['condition'] ) {
-					$customer_country      = WC()->countries->countries[ WC()->customer->get_shipping_country() ];
-					$p_country_slice       = explode( ',', $condition['choices'] );
-					$p_country_slice_lower = array_map(
-						function ( $p ) {
-							return strtolower( $p );
-						},
-						$p_country_slice
-					);
-
-					$array_compa  = true;
-					$debug_actual = $customer_country;
-					if ( in_array( strtolower( $customer_country ), $p_country_slice_lower, true ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'contains_product' === $condition['condition'] ) {
-					$cart_items     = wc()->cart->get_cart();
-					$cart_prod_ids  = array();
-					foreach ( $cart_items as $item ) {
-						$product_id = $item['product_id'];
-						if ( isset( $item['variation_id'] ) && ! empty( $item['variation_id'] ) ) {
-							$product_id = $item['variation_id'];
-						}
-						$cart_prod_ids[] = strval( $product_id );
-					}
-					$array_compa  = true;
-					$debug_actual = $cart_prod_ids ? implode( ', ', $cart_prod_ids ) : '—';
-					$can_get_cost = self::list_match( $cart_prod_ids, $condition['choices'], $condition['operator'] );
-				} elseif ( 'product_category' === $condition['condition'] ) {
-					$cart_terms = array();
-					foreach ( wc()->cart->get_cart() as $item ) {
-						$cart_terms = array_merge( $cart_terms, wc_get_product_cat_ids( $item['product_id'] ) );
-					}
-					$cart_terms   = array_map( 'strval', array_unique( $cart_terms ) );
-					$array_compa  = true;
-					$debug_actual = $cart_terms ? implode( ', ', $cart_terms ) : '—';
-					$can_get_cost = self::list_match( $cart_terms, $condition['choices'], $condition['operator'] );
-				} elseif ( 'product_tag' === $condition['condition'] ) {
-					$cart_tags = array();
-					foreach ( wc()->cart->get_cart() as $item ) {
-						$product = wc_get_product( $item['product_id'] );
-						if ( $product ) {
-							$cart_tags = array_merge( $cart_tags, $product->get_tag_ids() );
-						}
-					}
-					$cart_tags    = array_map( 'strval', array_unique( $cart_tags ) );
-					$array_compa  = true;
-					$debug_actual = $cart_tags ? implode( ', ', $cart_tags ) : '—';
-					$can_get_cost = self::list_match( $cart_tags, $condition['choices'], $condition['operator'] );
-				} elseif ( 'product_type' === $condition['condition'] ) {
-					$cart_types = array();
-					foreach ( wc()->cart->get_cart() as $item ) {
-						$product = wc_get_product( $item['product_id'] );
-						if ( $product ) {
-							$cart_types[] = $product->get_type();
-						}
-					}
-					$cart_types   = array_unique( $cart_types );
-					$array_compa  = true;
-					$debug_actual = $cart_types ? implode( ', ', $cart_types ) : '—';
-					$can_get_cost = self::list_match( $cart_types, $condition['choices'], $condition['operator'] );
-				} elseif ( 'product_stock_status' === $condition['condition'] ) {
-					$cart_stock = array();
-					foreach ( wc()->cart->get_cart() as $item ) {
-						$cart_stock[] = $item['data']->get_stock_status();
-					}
-					$cart_stock   = array_unique( $cart_stock );
-					$array_compa  = true;
-					$debug_actual = $cart_stock ? implode( ', ', $cart_stock ) : '—';
-					$can_get_cost = self::list_match( $cart_stock, $condition['choices'], $condition['operator'] );
-				} elseif ( 'coupon_code' === $condition['condition'] ) {
-					$applied      = array_map( 'strtolower', (array) WC()->cart->get_applied_coupons() );
-					$wanted       = array_filter( array_map( 'trim', explode( ',', strtolower( (string) $condition['choices'] ) ) ) );
-					$array_compa  = true;
-					$debug_actual = $applied ? implode( ', ', $applied ) : '—';
-					if ( array_intersect( $applied, $wanted ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'day_of_week' === $condition['condition'] ) {
-					$today        = wp_date( 'w' );
-					$array_compa  = true;
-					$debug_actual = wp_date( 'l' );
-					if ( in_array( (string) $today, (array) $condition['choices'], true ) ) {
-						$can_get_cost = true;
-					}
-				} elseif ( 'time_of_day' === $condition['condition'] ) {
-					$now          = wp_date( 'H:i' );
-					$array_compa  = true;
-					$debug_actual = $now;
-					$can_get_cost = self::time_in_range( $now, (string) $condition['operand1'], (string) $condition['operand2'] );
-				} elseif ( in_array( $condition['condition'], array( 'product_length', 'product_width', 'product_height' ), true ) ) {
-					$getter       = array(
-						'product_length' => 'get_length',
-						'product_width'  => 'get_width',
-						'product_height' => 'get_height',
-					)[ $condition['condition'] ];
-					$dims         = array();
-					foreach ( wc()->cart->get_cart() as $item ) {
-						$dim = (float) $item['data']->$getter();
-						if ( $dim > 0 ) {
-							$dims[] = $dim;
-							if ( ( '' === $condition['operand1'] || $condition['operand1'] <= $dim ) && ( '' === $condition['operand2'] || $condition['operand2'] >= $dim ) ) {
-								$can_get_cost = true;
-							}
-						}
-					}
-					$array_compa  = true;
-					$debug_actual = $dims ? implode( ', ', $dims ) : '—';
-				} elseif ( 'product_on_sale' === $condition['condition'] ) {
-					$states = array();
-					foreach ( wc()->cart->get_cart() as $item ) {
-						$states[] = $item['data']->is_on_sale();
-					}
-					$mode         = 'all' === $condition['choices'] ? 'all' : 'any';
-					$array_compa  = true;
-					$debug_actual = 'all' === $mode ? __( 'all on sale?', 'easy-shipping-rate' ) : __( 'any on sale?', 'easy-shipping-rate' );
-					if ( $states ) {
-						$can_get_cost = 'all' === $mode ? ! in_array( false, $states, true ) : in_array( true, $states, true );
-					}
-				}
-
-				if ( ! $array_compa ) {
-					if ( ( $condition['operand1'] <= $value_to_check || '' === $condition['operand1'] ) && ( $condition['operand2'] >= $value_to_check || '' === $condition['operand2'] ) ) {
-						$can_get_cost = true;
-					}
-					$debug_actual = self::debug_scalar_actual( $condition['condition'], $value_to_check );
-				}
-
-				if ( $locked_rule ) {
-					$can_get_cost = false;
-				} elseif ( 'is_not' === $condition['operator'] ) {
-					$can_get_cost = ! $can_get_cost;
-				}
-
-				$rule_cost = null;
-				if ( $can_get_cost ) {
-					$rule_cost       = $this->resolve_rule_cost( $condition['cost'], $package );
-					$matched_costs[] = $rule_cost;
-				}
-
-				if ( $collect_debug ) {
-					$debug_rules[] = array(
-						'row'     => $rule_number,
-						'label'   => self::condition_human_label( $condition['condition'] ),
-						'test'    => $this->debug_condition_detail( $condition ),
-						'actual'  => (string) $debug_actual,
-						'matched' => (bool) $can_get_cost,
-						'cost'    => $can_get_cost ? wc_price( $rule_cost ) : null,
-						'action'  => isset( $condition['action'] ) ? self::action_human_label( $condition['action'] ) : '',
-					);
-				}
-
-				// A rule that does not apply must change nothing: its action only
-				// runs when the condition is met, as the settings page describes.
-				if ( $can_get_cost && isset( $condition['action'] ) ) {
-					if ( 'stop' === $condition['action'] ) {
-						break;
-					} elseif ( 'cancel' === $condition['action'] ) {
-						if ( $collect_debug ) {
-							$this->store_debug_report(
-								$debug_rules,
-								$debug_notes,
-								array( 'result' => __( 'This shipping method is hidden by a rule (Hide this shipping method action).', 'easy-shipping-rate' ) ),
-								true
-							);
-						}
-						return null;
-					} elseif ( 'free_ship' === $condition['action'] ) {
-						$cost          = 0;
-						$matched_costs = array();
-						$label         = $this->get_translated_instance_option( self::METHOD_FREE_SHIPPING_LABEL, 'Free shipping label', $this->title );
-						break;
-					}
-				}
-			}
-
-			if ( ! empty( $matched_costs ) ) {
-				$cost_calculation = $this->get_instance_option( self::METHOD_RULE_CALCULATION, 'sum' );
-				if ( 'lowest' === $cost_calculation ) {
-					$cost += min( $matched_costs );
-				} elseif ( 'highest' === $cost_calculation ) {
-					$cost += max( $matched_costs );
-				} else {
-					$cost += array_sum( $matched_costs );
-				}
-			}
-		}
-		$max_cost     = $this->get_instance_option( self::METHOD_MAXIMUM_COST, 0 );
-		$max_cost_hit = ! empty( $max_cost ) && $cost > $max_cost;
-		if ( $max_cost_hit ) {
-			$cost = $max_cost;
+			$trace->add_note( __( 'Free shipping is active — triggered by a coupon, postcode or minimum amount. The pricing rules below were not evaluated.', 'easy-shipping-rate' ) );
+			$this->offer_rate( $this->free_shipping_label(), 0, array(), $trace );
+			return;
 		}
 
-		if ( $collect_debug ) {
-			$this->store_debug_report(
-				$debug_rules,
-				$debug_notes,
-				$this->build_debug_summary( $cost, isset( $cost_calculation ) ? $cost_calculation : '', isset( $matched_costs ) ? $matched_costs : array(), $max_cost_hit ),
-				false
-			);
+		$this->offer_rate_from_rules( (array) $package, $trace );
+	}
+
+	/**
+	 * Read the rules from the top, until one of them has the last word.
+	 *
+	 * @param array $package Shipping package being quoted.
+	 * @param Trace $trace   Report an administrator may be watching.
+	 * @return void
+	 */
+	private function offer_rate_from_rules( array $package, Trace $trace ) {
+		$quote  = new Quote( $package, is_premium(), $this->get_option( self::METHOD_DIM_FACTOR ) );
+		$costs  = array();
+		$number = 0;
+
+		foreach ( (array) $this->conditions_options as $rule ) {
+			++$number;
+			$rule    = (array) $rule;
+			$reading = Conditions::read( $rule, $quote );
+			$applies = $this->rule_applies( $rule, $reading, $quote );
+			$cost    = $applies ? $this->resolve_rule_cost( isset( $rule['cost'] ) ? $rule['cost'] : '', $package ) : null;
+
+			if ( $applies ) {
+				$costs[] = $cost;
+			}
+
+			if ( $trace->is_wanted() ) {
+				$trace->add_rule( $this->traced_rule( $number, $rule, $reading, $applies, $cost ) );
+			}
+
+			// A rule that does not apply must change nothing: its action only
+			// runs when the condition is met, as the settings page describes.
+			$action = $applies && isset( $rule['action'] ) ? $rule['action'] : '';
+
+			if ( 'cancel' === $action ) {
+				$this->hide_from_checkout( $trace );
+				return;
+			}
+
+			if ( 'free_ship' === $action ) {
+				$this->offer_rate( $this->free_shipping_label(), 0, array(), $trace );
+				return;
+			}
+
+			if ( 'stop' === $action ) {
+				break;
+			}
 		}
 
-		$rate = array(
-			'label' => $label,
-			'cost'  => $cost,
+		$this->offer_rate( $this->method_label(), $this->get_instance_option( self::METHOD_MINIMUM_COST, 0 ), $costs, $trace );
+	}
+
+	/**
+	 * Hand the finished price to WooCommerce.
+	 *
+	 * @param string $label   Name the customer sees at the checkout.
+	 * @param float  $minimum The least the method charges, whatever the rules say.
+	 * @param array  $costs   What each rule that applied charges.
+	 * @param Trace  $trace   Report an administrator may be watching.
+	 * @return void
+	 */
+	private function offer_rate( $label, $minimum, array $costs, Trace $trace ) {
+		$calculation = '';
+		$cost        = 0;
+
+		if ( ! empty( $costs ) ) {
+			$calculation = $this->get_instance_option( self::METHOD_RULE_CALCULATION, 'sum' );
+			$cost        = self::combine( $costs, $calculation );
+		}
+
+		if ( 'fee' === $this->get_instance_option( self::METHOD_MINIMUM_COST_MODE ) ) {
+			$cost += $minimum;
+		} elseif ( ! empty( $minimum ) && $cost < $minimum ) {
+			$cost = $minimum;
+		}
+
+		$ceiling = $this->get_instance_option( self::METHOD_MAXIMUM_COST, 0 );
+		$capped  = ! empty( $ceiling ) && $cost > $ceiling;
+		if ( $capped ) {
+			$cost = $ceiling;
+		}
+
+		if ( $trace->is_wanted() ) {
+			$this->store_debug_report( $trace->rules(), $trace->notes(), $this->build_debug_summary( $cost, $calculation, $costs, $capped ), false );
+		}
+
+		$this->add_rate(
+			array(
+				'label' => $label,
+				'cost'  => $cost,
+			)
 		);
+	}
 
-		$this->add_rate( $rate );
+	/**
+	 * Offering no rate at all is how a method leaves the checkout.
+	 *
+	 * @param Trace $trace Report an administrator may be watching.
+	 * @return void
+	 */
+	private function hide_from_checkout( Trace $trace ) {
+		if ( ! $trace->is_wanted() ) {
+			return;
+		}
+
+		$this->store_debug_report(
+			$trace->rules(),
+			$trace->notes(),
+			array( 'result' => __( 'This shipping method is hidden by a rule (Hide this shipping method action).', 'easy-shipping-rate' ) ),
+			true
+		);
+	}
+
+	/**
+	 * What the merchant is charged when several rules apply at once.
+	 *
+	 * @param array  $costs       What each rule that applied charges.
+	 * @param string $calculation sum | lowest | highest.
+	 * @return float
+	 */
+	private static function combine( array $costs, $calculation ) {
+		if ( 'lowest' === $calculation ) {
+			return min( $costs );
+		}
+
+		if ( 'highest' === $calculation ) {
+			return max( $costs );
+		}
+
+		return array_sum( $costs );
+	}
+
+	/**
+	 * Whether a rule applies to this cart, once the paid conditions and the
+	 * "is not" turnaround have had their say.
+	 *
+	 * @param array   $rule    Rule as the merchant saved it.
+	 * @param Reading $reading What the cart showed for it.
+	 * @param Quote   $quote   Cart being priced.
+	 * @return bool
+	 */
+	private function rule_applies( array $rule, Reading $reading, Quote $quote ) {
+		$asked = isset( $rule['condition'] ) ? $rule['condition'] : '';
+
+		// A paid rule never applies on the free build, so it changes neither the
+		// cost nor the course of the evaluation.
+		if ( ! $quote->is_premium() && in_array( $asked, self::PREMIUM_CONDITIONS, true ) ) {
+			return false;
+		}
+
+		$reversed = isset( $rule['operator'] ) && 'is_not' === $rule['operator'];
+
+		return $reversed ? ! $reading->matched() : $reading->matched();
+	}
+
+	/**
+	 * One line of the report an administrator can switch on.
+	 *
+	 * @param int     $number  Where the rule sits in the table.
+	 * @param array   $rule    Rule as the merchant saved it.
+	 * @param Reading $reading What the cart showed for it.
+	 * @param bool    $applies Whether the rule applied.
+	 * @param float   $cost    What it charged, when it applied.
+	 * @return array
+	 */
+	private function traced_rule( $number, array $rule, Reading $reading, $applies, $cost ) {
+		return array(
+			'row'     => $number,
+			'label'   => self::condition_human_label( isset( $rule['condition'] ) ? $rule['condition'] : '' ),
+			'test'    => $this->debug_condition_detail( $rule ),
+			'actual'  => $reading->found(),
+			'matched' => (bool) $applies,
+			'cost'    => $applies ? wc_price( $cost ) : null,
+			'action'  => isset( $rule['action'] ) ? self::action_human_label( $rule['action'] ) : '',
+		);
+	}
+
+	/**
+	 * @return string
+	 */
+	private function method_label() {
+		return $this->get_translated_instance_option( self::METHOD_TITLE, 'Method title', $this->title );
+	}
+
+	/**
+	 * @return string
+	 */
+	private function free_shipping_label() {
+		return $this->get_translated_instance_option( self::METHOD_FREE_SHIPPING_LABEL, 'Free shipping label', $this->title );
 	}
 
 	/**
@@ -1817,6 +1512,12 @@ endforeach;
 
 			$( document ).on( 'input change', '#woocommerce_esraw_method_free_min_amount', checkMinAmountWarning );
 
+			function toggleMinimumCostMode() {
+				var minimum = parseFloat( String( $( '#woocommerce_esraw_method_minimum_cost' ).val() ).replace( ',', '.' ) );
+				$( '#woocommerce_esraw_method_minimum_cost_mode' ).closest( 'tr' ).toggle( minimum > 0 );
+			}
+			$( document ).on( 'input change', '#woocommerce_esraw_method_minimum_cost', toggleMinimumCostMode );
+
 			function updateDeliveryPreview() {
 				var field = $( '#woocommerce_esraw_method_estimated_delivery' );
 				if ( ! field.length ) { return; }
@@ -1835,6 +1536,7 @@ endforeach;
 			if ( req.length ) {
 				wcFreeShippingShowHideMinAmountField( req[0] );
 			}
+			toggleMinimumCostMode();
 			updateDeliveryPreview();
 		});";
 
@@ -1890,66 +1592,27 @@ endforeach;
 	}
 
 	/**
-	 * Unit shown next to a numeric condition value in the debug report.
-	 *
-	 * @param string $type Condition slug.
-	 * @return string
-	 */
-	private static function debug_unit( $type ) {
-		if ( 'subtotal' === $type || 'subtotal_ex' === $type ) {
-			return get_woocommerce_currency_symbol();
-		}
-		if ( 'quantity' === $type || 'cart_line_item' === $type ) {
-			return __( 'items', 'easy-shipping-rate' );
-		}
-		if ( 'weight' === $type || 'dim_weight' === $type ) {
-			return get_option( 'woocommerce_weight_unit' );
-		}
-		if ( 'volume' === $type ) {
-			return 'cm³';
-		}
-		if ( 'product_length' === $type || 'product_width' === $type || 'product_height' === $type ) {
-			return get_option( 'woocommerce_dimension_unit' );
-		}
-		return '';
-	}
-
-	/**
-	 * Format the actual cart value a numeric condition was tested against.
-	 *
-	 * @param string $type  Condition slug.
-	 * @param mixed  $value Cart value.
-	 * @return string
-	 */
-	private static function debug_scalar_actual( $type, $value ) {
-		if ( is_null( $value ) ) {
-			return '—';
-		}
-		$unit = self::debug_unit( $type );
-		return trim( $value . ' ' . $unit );
-	}
-
-	/**
 	 * Describe what a rule tests, e.g. "is 0 – 50 kg" or "is not one of: FR, ES".
 	 *
 	 * @param array $condition Stored rule.
 	 * @return string
 	 */
 	private function debug_condition_detail( $condition ) {
-		$operator     = ( 'is_not' === $condition['operator'] ) ? __( 'is not', 'easy-shipping-rate' ) : __( 'is', 'easy-shipping-rate' );
-		$type         = $condition['condition'];
+		$operator     = ( isset( $condition['operator'] ) && 'is_not' === $condition['operator'] ) ? __( 'is not', 'easy-shipping-rate' ) : __( 'is', 'easy-shipping-rate' );
+		$type         = isset( $condition['condition'] ) ? $condition['condition'] : '';
 		$choice_types = array( 'contains_shipping_class', 'user_roles', 'zipcode', 'city', 'state', 'country', 'contains_product', 'product_category', 'product_tag', 'product_type', 'coupon_code', 'day_of_week', 'product_on_sale', 'product_stock_status' );
 
 		if ( in_array( $type, $choice_types, true ) ) {
-			$choices = is_array( $condition['choices'] ) ? implode( ', ', $condition['choices'] ) : $condition['choices'];
+			$choices = isset( $condition['choices'] ) ? $condition['choices'] : '';
+			$choices = is_array( $choices ) ? implode( ', ', $choices ) : $choices;
 			/* translators: 1: is / is not, 2: list of expected values. */
 			return trim( sprintf( __( '%1$s one of: %2$s', 'easy-shipping-rate' ), $operator, $choices ) );
 		}
 
-		$unit = self::debug_unit( $type );
-		$from = ( '' === $condition['operand1'] || is_null( $condition['operand1'] ) ) ? '−∞' : $condition['operand1'];
-		$to   = ( '' === $condition['operand2'] || is_null( $condition['operand2'] ) ) ? '∞' : $condition['operand2'];
-		return trim( sprintf( '%s %s – %s %s', $operator, $from, $to, $unit ) );
+		$from = ( ! isset( $condition['operand1'] ) || '' === $condition['operand1'] ) ? '−∞' : $condition['operand1'];
+		$to   = ( ! isset( $condition['operand2'] ) || '' === $condition['operand2'] ) ? '∞' : $condition['operand2'];
+
+		return trim( sprintf( '%s %s – %s %s', $operator, $from, $to, CartFigure::unit( $type ) ) );
 	}
 
 	/**
@@ -2038,5 +1701,31 @@ endforeach;
 		}
 
 		return false;
+	}
+
+	/**
+	 * Methods that had a minimum before merchants could choose keep adding it,
+	 * so no store sees its prices change on update.
+	 *
+	 * @return string floor | fee
+	 */
+	private function default_minimum_cost_mode() {
+		$saved = $this->instance_id ? (array) get_option( $this->get_instance_option_key(), array() ) : array();
+
+		return empty( $saved[ self::METHOD_MINIMUM_COST ] ) ? 'floor' : 'fee';
+	}
+
+	/**
+	 * Link next to a setting the free version shows but cannot change.
+	 *
+	 * @return string
+	 */
+	private static function pro_link() {
+		$pro_url = is_premium() ? '' : self::pro_url();
+		if ( '' === $pro_url ) {
+			return '';
+		}
+
+		return sprintf( ' <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $pro_url ), esc_html__( 'Upgrade to Pro', 'easy-shipping-rate' ) );
 	}
 }

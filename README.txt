@@ -6,8 +6,8 @@ Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 5.9
-WC tested up to: 11.1
-Stable tag: 1.4.1
+WC tested up to: 11.2
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -123,7 +123,7 @@ Also included with a license:
 
 * **Priority email support** — your questions answered by the developer, ahead of the free forum queue.
 * **A year of updates** — new conditions, WooCommerce compatibility and fixes, delivered automatically.
-* **One, five or twenty-five sites** — pick the plan that matches how many stores you run, and move a license between them at any time.
+* **One or five sites** — pick the plan that matches how many stores you run, and move a license between them at any time.
 * **A trial that costs nothing** — fourteen days, no card, and nothing to uninstall if you stop.
 * **Your existing rules keep working** — the free features never move behind the paywall, your table is untouched when you upgrade, and nothing is deleted if a license lapses.
 
@@ -203,6 +203,16 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 6. Adding the method to any WooCommerce shipping zone.
 
 == Changelog ==
+
+= 1.4.2 =
+**Changed**
+
+* Tested with WordPress 7.1 and WooCommerce 11.2.
+
+**Fixed**
+
+* The shipping minimum cost was added on top of what the rules charged, instead of acting as a floor: with a minimum of 5 and a rule charging 10, the customer paid 15. On new methods, the rules' price is now used as it is when it is above the minimum, the minimum is charged when it is below or when no rule prices the cart, and free shipping stays free. Methods that already had a minimum keep adding it, so no store sees its prices change.
+* The plugin page offered a plan for twenty-five sites, which cannot be bought. It now says one or five sites, the two plans on sale.
 
 = 1.4.1 =
 **Changed**
