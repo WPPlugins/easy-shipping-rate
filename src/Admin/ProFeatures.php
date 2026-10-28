@@ -54,7 +54,8 @@ class ProFeatures {
 			return;
 		}
 
-		$pro_url = ShippingMethod::pro_url();
+		$pro_url   = ShippingMethod::pro_url();
+		$trial_url = ShippingMethod::trial_url();
 		?>
 		<div class="wrap">
 			<h1 class="screen-reader-text"><?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?></h1>
@@ -125,10 +126,20 @@ class ProFeatures {
 							<span class="dashicons dashicons-arrow-left-alt2 esraw-text-base esraw-leading-none" aria-hidden="true"></span>
 							<?php esc_html_e( 'Back to getting started', 'easy-shipping-rate' ); ?>
 						</a>
-						<a href="<?php echo esc_url( $pro_url ); ?>" target="_blank" rel="noopener" class="esraw-inline-flex esraw-items-center esraw-gap-1 esraw-rounded-full esraw-bg-brand esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-white esraw-no-underline esraw-shadow hover:esraw-bg-brand-dark">
-							<?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?>
-							<span class="dashicons dashicons-arrow-right-alt2 esraw-text-base esraw-leading-none" aria-hidden="true"></span>
-						</a>
+						<?php if ( '' === $trial_url ) : ?>
+							<a href="<?php echo esc_url( $pro_url ); ?>" target="_blank" rel="noopener" class="esraw-inline-flex esraw-items-center esraw-gap-1 esraw-rounded-full esraw-bg-brand esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-white esraw-no-underline esraw-shadow hover:esraw-bg-brand-dark">
+								<?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?>
+								<span class="dashicons dashicons-arrow-right-alt2 esraw-text-base esraw-leading-none" aria-hidden="true"></span>
+							</a>
+						<?php else : ?>
+							<a href="<?php echo esc_url( $pro_url ); ?>" target="_blank" rel="noopener" class="esraw-inline-flex esraw-items-center esraw-gap-1 esraw-rounded-full esraw-bg-white esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-gray-700 esraw-no-underline esraw-shadow-sm hover:esraw-text-brand-dark">
+								<?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?>
+							</a>
+							<a href="<?php echo esc_url( $trial_url ); ?>" class="esraw-inline-flex esraw-items-center esraw-gap-1 esraw-rounded-full esraw-bg-brand esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-white esraw-no-underline esraw-shadow hover:esraw-bg-brand-dark">
+								<?php echo esc_html( ShippingMethod::trial_offer() ); ?>
+								<span class="dashicons dashicons-arrow-right-alt2 esraw-text-base esraw-leading-none" aria-hidden="true"></span>
+							</a>
+						<?php endif; ?>
 					</div>
 				</div>
 			</div>

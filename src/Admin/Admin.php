@@ -56,6 +56,13 @@ class Admin {
 	/** Days of real use owed to the merchant before anything is asked of them. */
 	const REVIEW_DELAY_DAYS = 7;
 
+	/** Once the review request is answered, the next request waits this long. */
+	const TRIAL_PAUSE_AFTER_REVIEW = 3 * DAY_IN_SECONDS;
+
+	/** Orders shipped with the plugin before the review is asked for on every admin page. */
+	const REVIEW_ORDERS        = 1;
+	const REVIEW_ORDERS_OPTION = 'esraw_review_orders_reached';
+
 	/**
 	 * @since    1.0.0
 	 * @access   private
@@ -118,6 +125,9 @@ class Admin {
 			'esraw_locked_conditions'      => ShippingMethod::locked_conditions(),
 			'esraw_pro_label'              => __( 'Pro', 'easy-shipping-rate' ),
 			'esraw_pro_url'                => ShippingMethod::pro_url(),
+			'esraw_trial_url'              => ShippingMethod::trial_url(),
+			'esraw_pro_trial_label'        => __( 'Pro: free trial', 'easy-shipping-rate' ),
+			'esraw_trial_offer'            => ShippingMethod::trial_offer(),
 			'esraw_operator'               => ShippingMethod::OPERATOR,
 			'esraw_operator_all'           => __( 'contains all of', 'easy-shipping-rate' ),
 			'esraw_multi_value_conditions' => ShippingMethod::MULTI_VALUE_CONDITIONS,
@@ -270,14 +280,6 @@ class Admin {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return false;
 		}
-		if ( ! $this->is_esraw_plugin_screen() ) {
-			return false;
-		}
-		// Nobody can judge a plugin they have not used yet: a store needs a working
-		// rule, and a few days of it running, before the question means anything.
-		if ( ! $this->rules_in_use_long_enough() ) {
-			return false;
-		}
 		// Clicking "Leave a review" hides the prompt for good; only a fresh
 		// install (which resets the flag) brings it back.
 		if ( 'yes' === get_option( 'esraw_review_done' ) ) {
@@ -289,7 +291,21 @@ class Admin {
 		if ( $snooze_until && time() < $snooze_until ) {
 			return false;
 		}
-		return true;
+		// Customers paying for the plugin's shipping are proof it works, so the
+		// merchant is asked wherever they are in the admin.
+		if ( $this->has_shipped_enough_orders() ) {
+			return true;
+		}
+		// Nobody can judge a plugin they have not used yet: a store needs a working
+		// rule, and a few days of it running, before the question means anything.
+		return $this->is_esraw_plugin_screen() && $this->rules_in_use_long_enough();
+	}
+
+	/**
+	 * A new order may be the one that reaches the count, so the next admin page counts again.
+	 */
+	public function recount_shipped_orders() {
+		delete_transient( self::REVIEW_ORDERS_OPTION );
 	}
 
 	/**
@@ -298,7 +314,7 @@ class Admin {
 	 * the page <head> instead of being inlined.
 	 */
 	public function enqueue_notice_styles() {
-		if ( ! $this->should_show_review_notice() && ! $this->should_show_welcome_notice() ) {
+		if ( ! $this->should_show_review_notice() && ! $this->should_show_welcome_notice() && ! $this->should_show_trial_notice() ) {
 			return;
 		}
 
@@ -306,7 +322,7 @@ class Admin {
 	}
 
 	/**
-	 * Show the review prompt on every plugin screen. "No thanks" snoozes it for
+	 * Show the review prompt. "No thanks" snoozes it for
 	 * two weeks; "Leave a review" routes through our handler, which hides the
 	 * prompt for good before sending the user to WordPress.org. Styled with the
 	 * plugin's prefixed Tailwind utilities.
@@ -359,6 +375,9 @@ class Admin {
 
 		$action = sanitize_key( wp_unslash( $_GET['esraw_review_action'] ) );
 
+		// Whatever the answer, the trial offer waits a few days rather than asking right after.
+		update_option( 'esraw_trial_snooze_until', max( (int) get_option( 'esraw_trial_snooze_until', 0 ), time() + self::TRIAL_PAUSE_AFTER_REVIEW ) );
+
 		if ( 'review' === $action ) {
 			update_option( 'esraw_review_done', 'yes' );
 			wp_redirect( 'https://wordpress.org/support/plugin/easy-shipping-rate/reviews/?filter=5#new-post' );
@@ -371,6 +390,86 @@ class Admin {
 
 		wp_safe_redirect( remove_query_arg( array( 'esraw_review_action', '_wpnonce' ) ) );
 		exit;
+	}
+
+	/**
+	 * Offer the free Pro trial on every admin page. "Not now" snoozes it for two
+	 * weeks and "Don't show again" hides it for good.
+	 */
+	public function maybe_show_trial_notice() {
+		if ( ! $this->should_show_trial_notice() ) {
+			return;
+		}
+
+		$snooze_url = wp_nonce_url( add_query_arg( 'esraw_trial_action', 'snooze' ), 'esraw-trial-offer' );
+		$never_url  = wp_nonce_url( add_query_arg( 'esraw_trial_action', 'never' ), 'esraw-trial-offer' );
+		?>
+		<div class="notice esraw-flex esraw-items-center esraw-gap-5 esraw-border-l-4 esraw-border-l-brand esraw-p-5">
+			<div class="esraw-flex esraw-h-12 esraw-w-12 esraw-shrink-0 esraw-items-center esraw-justify-center esraw-rounded-full esraw-bg-brand">
+				<span class="dashicons dashicons-unlock esraw-text-white" aria-hidden="true"></span>
+			</div>
+			<div class="esraw-min-w-0 esraw-flex-1">
+				<h2 class="esraw-m-0 esraw-mb-1 esraw-p-0 esraw-text-lg esraw-font-bold esraw-text-gray-900">
+					<?php echo esc_html( ShippingMethod::trial_offer() ); ?>
+				</h2>
+				<p class="esraw-m-0 esraw-mb-4 esraw-max-w-3xl esraw-p-0 esraw-text-sm esraw-leading-relaxed esraw-text-gray-700">
+					<?php esc_html_e( 'Charge shipping by product category, coupon, day and time, product size or postcode range. Your rules keep working as they are, and nothing changes if you stop.', 'easy-shipping-rate' ); ?>
+				</p>
+				<div class="esraw-flex esraw-flex-wrap esraw-items-center esraw-gap-4">
+					<a href="<?php echo esc_url( ShippingMethod::trial_url() ); ?>" class="esraw-inline-flex esraw-items-center esraw-gap-2 esraw-rounded esraw-bg-brand esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-white esraw-no-underline esraw-shadow hover:esraw-bg-brand-dark">
+						<?php esc_html_e( 'Start the free trial', 'easy-shipping-rate' ); ?>
+						<span aria-hidden="true">&rarr;</span>
+					</a>
+					<a href="<?php echo esc_url( $snooze_url ); ?>" class="esraw-text-sm esraw-text-gray-500 esraw-no-underline hover:esraw-text-gray-700"><?php esc_html_e( 'Not now', 'easy-shipping-rate' ); ?></a>
+					<a href="<?php echo esc_url( $never_url ); ?>" class="esraw-text-sm esraw-text-gray-500 esraw-no-underline hover:esraw-text-gray-700"><?php esc_html_e( "Don't show again", 'easy-shipping-rate' ); ?></a>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Handle the trial offer buttons: "Not now" snoozes it for two weeks, "Don't
+	 * show again" hides it for good.
+	 */
+	public function handle_trial_notice_actions() {
+		if ( ! isset( $_GET['esraw_trial_action'] ) ) {
+			return;
+		}
+		check_admin_referer( 'esraw-trial-offer' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$action = sanitize_key( wp_unslash( $_GET['esraw_trial_action'] ) );
+
+		if ( 'never' === $action ) {
+			update_option( 'esraw_trial_dismissed', 'yes' );
+		}
+
+		if ( 'snooze' === $action ) {
+			update_option( 'esraw_trial_snooze_until', time() + 2 * WEEK_IN_SECONDS );
+		}
+
+		wp_safe_redirect( remove_query_arg( array( 'esraw_trial_action', '_wpnonce' ) ) );
+		exit;
+	}
+
+	/**
+	 * Our own trial offer replaces the licensing service's, so the merchant is never
+	 * asked twice, keeps the choice to snooze or refuse, and no unexplained badge
+	 * is left on the menu by an offer the service already stored.
+	 */
+	public static function replace_freemius_trial_promotion() {
+		$analytics = function_exists( 'esraw_fs' ) ? \esraw_fs() : null;
+		if ( ! $analytics ) {
+			return;
+		}
+
+		$analytics->add_filter( 'show_trial', '__return_false' );
+		if ( $analytics->is_in_trial_promotion() ) {
+			$analytics->remove_sticky( 'trial_promotion' );
+		}
 	}
 
 	/**
@@ -451,6 +550,27 @@ class Admin {
 		}
 
 		return ! $this->is_shipping_settings_screen();
+	}
+
+	/**
+	 * Whether the free trial offer should be shown: to administrators of a free
+	 * install that can still start one, and never on top of another request.
+	 *
+	 * @return bool
+	 */
+	private function should_show_trial_notice() {
+		if ( ! current_user_can( 'manage_options' ) || '' === ShippingMethod::trial_url() || $this->already_offers_trial() ) {
+			return false;
+		}
+		if ( 'yes' === get_option( 'esraw_trial_dismissed' ) ) {
+			return false;
+		}
+		$snooze_until = (int) get_option( 'esraw_trial_snooze_until', 0 );
+		if ( $snooze_until && time() < $snooze_until ) {
+			return false;
+		}
+		// The merchant is asked one thing at a time: settling in first, then the review.
+		return 'yes' !== get_option( 'esraw_show_welcome' ) && ! $this->should_show_review_notice();
 	}
 
 	/**
@@ -838,6 +958,38 @@ class Admin {
 	}
 
 	/**
+	 * Whether enough orders were shipped with the plugin. Remembered once reached;
+	 * until then counted at most once a day, so a store not using the method pays nothing.
+	 *
+	 * @return bool
+	 */
+	private function has_shipped_enough_orders() {
+		if ( 'yes' === get_option( self::REVIEW_ORDERS_OPTION ) ) {
+			return true;
+		}
+		if ( get_transient( self::REVIEW_ORDERS_OPTION ) ) {
+			return false;
+		}
+
+		global $wpdb;
+		$orders = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT items.order_id) FROM {$wpdb->prefix}woocommerce_order_items items
+				INNER JOIN {$wpdb->prefix}woocommerce_order_itemmeta meta ON meta.order_item_id = items.order_item_id
+				WHERE items.order_item_type = 'shipping' AND meta.meta_key = 'method_id' AND meta.meta_value = %s",
+				ShippingMethod::METHOD_ID
+			)
+		);
+		if ( $orders < self::REVIEW_ORDERS ) {
+			set_transient( self::REVIEW_ORDERS_OPTION, 'counted', DAY_IN_SECONDS );
+			return false;
+		}
+
+		update_option( self::REVIEW_ORDERS_OPTION, 'yes' );
+		return true;
+	}
+
+	/**
 	 * When the first rule was saved. Stores that already had rules before this was
 	 * recorded start counting from the moment they are first seen, so the prompt is
 	 * never brought forward on a guess.
@@ -909,5 +1061,20 @@ class Admin {
 			return 0 === strpos( $callback, 'EasyShippingRate\\' ) || 0 === strpos( $callback, 'esraw_' );
 		}
 		return false;
+	}
+
+	/**
+	 * The Pro page and the plans page already lead with the trial, so the notice
+	 * would only repeat it.
+	 *
+	 * @return bool
+	 */
+	private function already_offers_trial() {
+		$screen = get_current_screen();
+		if ( ! $screen ) {
+			return false;
+		}
+
+		return false !== strpos( $screen->id, ProFeatures::PAGE_SLUG ) || false !== strpos( $screen->id, 'easy_shipping_rate-pricing' );
 	}
 }

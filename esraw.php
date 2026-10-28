@@ -15,7 +15,7 @@
  * Plugin Name:       Easy Shipping Rate for WooCommerce
  * Plugin URI:        https://wordpress.org/plugins/easy-shipping-rate/
  * Description:       Create flexible, conditional shipping methods for WooCommerce based on cart total, weight, dimensions, products, user role, location and more.
- * Version:           1.4.2
+ * Version:           1.4.3
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            FLINIMI
@@ -36,7 +36,7 @@ if ( !defined( 'WPINC' ) ) {
  * Currently plugin version.
  * Start at version 1.0.0 and use SemVer - https://semver.org
  */
-define( 'ESRAW_VERSION', '1.4.2' );
+define( 'ESRAW_VERSION', '1.4.3' );
 define( 'ESRAW_FILE', __FILE__ );
 define( 'ESRAW_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ESRAW_URL', plugin_dir_url( __FILE__ ) );
@@ -114,6 +114,8 @@ if ( !function_exists( 'esraw_fs' ) ) {
     // multisite for us, so the callback only needs single-site logic.
     if ( esraw_fs() ) {
         esraw_fs()->add_action( 'after_uninstall', array(\EasyShippingRate\Uninstaller::class, 'run') );
+        // Before the licensing service decides on its own trial offer.
+        add_action( 'admin_init', array(\EasyShippingRate\Admin\Admin::class, 'replace_freemius_trial_promotion'), 1 );
     }
 }
 register_activation_hook( __FILE__, array(\EasyShippingRate\Activator::class, 'activate') );

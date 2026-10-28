@@ -38,20 +38,24 @@
 		return '<span class="esraw-text-[10px] esraw-text-red-600">' + escape_html(esr_vars.esraw_missing_unit) + '</span>';
 	}
 
-	// Turns the "(Pro)" marker of a locked choice into a link to the plans page,
-	// so the merchant can act on it instead of only seeing what is missing.
+	// Turns the "(Pro)" marker of a locked choice into a link to the free trial, or
+	// to the plans page once the trial is used, so the merchant can act on it.
 	function pro_marker_template(state) {
 		var pro_label = esr_vars.esraw_pro_label || 'Pro';
 		var suffix = ' (' + pro_label + ')';
+		var url = esr_vars.esraw_trial_url || esr_vars.esraw_pro_url;
 
-		if (!state.element || !$(state.element).data('pro') || !esr_vars.esraw_pro_url) {
+		if (!state.element || !$(state.element).data('pro') || !url) {
 			return escape_html(state.text);
 		}
 
-		var name = state.text.slice(-suffix.length) === suffix ? state.text.slice(0, -suffix.length) : state.text;
+		var text = $.trim(state.text);
+		var name = text.slice(-suffix.length) === suffix ? text.slice(0, -suffix.length) : text;
+		var marker = esr_vars.esraw_trial_url ? esr_vars.esraw_pro_trial_label : pro_label;
+		var title = esr_vars.esraw_trial_url ? ' title="' + escape_html(esr_vars.esraw_trial_offer) + '"' : '';
 
 		return escape_html(name) +
-			' <a class="esraw-pro-link esraw-text-brand esraw-underline esraw-cursor-pointer" href="' + escape_html(esr_vars.esraw_pro_url) + '" target="_blank" rel="noopener">(' + escape_html(pro_label) + ')</a>';
+			' <a class="esraw-pro-link esraw-text-brand esraw-underline esraw-cursor-pointer" href="' + escape_html(url) + '"' + title + ' target="_blank" rel="noopener">(' + escape_html(marker) + ')</a>';
 	}
 
 	// The link lives inside a disabled option, so the click must never reach

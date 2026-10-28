@@ -144,6 +144,9 @@ class ShippingMethod extends \WC_Shipping_Method {
 		'free_ship' => 'Apply free shipping — stop',
 	);
 
+	/** The plans on the hosted checkout, for merchants who cannot open the plans page inside the admin. */
+	const CHECKOUT_URL = 'https://checkout.freemius.com/plugin/32398/plan/73827/';
+
 	/**
 	 * Paid-only condition slugs the free build must disable, or an empty list on
 	 * premium installs where everything is unlocked.
@@ -179,7 +182,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 		// Only when a paid plan is actually published — the plans page itself is
 		// reachable before that, but has nothing to show.
 		if ( $analytics->is_pricing_page_visible() ) {
-			return $analytics->pricing_url();
+			return self::can_open_plans_page( $analytics ) ? $analytics->pricing_url() : self::CHECKOUT_URL;
 		}
 
 		if ( $analytics->is_page_visible( 'contact' ) ) {
@@ -190,6 +193,29 @@ class ShippingMethod extends \WC_Shipping_Method {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Where the free trial starts, or nothing once the store has used it up or is already on Pro.
+	 *
+	 * @return string
+	 */
+	public static function trial_url() {
+		$analytics = function_exists( 'esraw_fs' ) ? \esraw_fs() : null;
+		if ( ! $analytics || is_premium() || ! $analytics->has_trial_plan() || $analytics->is_trial_utilized() || ! $analytics->is_pricing_page_visible() ) {
+			return '';
+		}
+
+		return self::can_open_plans_page( $analytics ) ? $analytics->get_trial_url() : add_query_arg( 'trial', 'free', self::CHECKOUT_URL );
+	}
+
+	/**
+	 * The offer shown wherever Pro is mentioned, so the merchant can try before paying.
+	 *
+	 * @return string
+	 */
+	public static function trial_offer() {
+		return __( 'Try Pro free for 14 days, no card needed', 'easy-shipping-rate' );
 	}
 
 	/**
@@ -1107,7 +1133,7 @@ endforeach;
 					<?php if ( ! is_premium() && $pro_url ) : ?>
 						<p class="description">
 							<?php esc_html_e( 'Postcode ranges and wildcards, product conditions and the "contains all of" match come with the paid version.', 'easy-shipping-rate' ); ?>
-							<a href="<?php echo esc_url( $pro_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Upgrade to Pro', 'easy-shipping-rate' ); ?></a>
+							<?php echo self::pro_link(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped when built. ?>
 						</p>
 					<?php else : ?>
 						<?php $feedback_url = $this->feedback_url(); ?>
@@ -1716,6 +1742,17 @@ endforeach;
 	}
 
 	/**
+	 * The plans page inside the admin opens only to administrators, and only once
+	 * the store has answered the licensing service's data-sharing request.
+	 *
+	 * @param object $analytics The licensing service.
+	 * @return bool
+	 */
+	private static function can_open_plans_page( $analytics ) {
+		return current_user_can( 'manage_options' ) && ! $analytics->is_activation_mode();
+	}
+
+	/**
 	 * Link next to a setting the free version shows but cannot change.
 	 *
 	 * @return string
@@ -1726,6 +1763,12 @@ endforeach;
 			return '';
 		}
 
-		return sprintf( ' <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $pro_url ), esc_html__( 'Upgrade to Pro', 'easy-shipping-rate' ) );
+		$links     = sprintf( ' <a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $pro_url ), esc_html__( 'Upgrade to Pro', 'easy-shipping-rate' ) );
+		$trial_url = self::trial_url();
+		if ( '' !== $trial_url ) {
+			$links = sprintf( ' <a href="%s" target="_blank" rel="noopener">%s</a> |', esc_url( $trial_url ), esc_html( self::trial_offer() ) ) . $links;
+		}
+
+		return $links;
 	}
 }

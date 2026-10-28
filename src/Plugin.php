@@ -158,6 +158,11 @@ class Plugin {
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_review_prompt_actions' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_notice_styles' );
 		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_review_notice' );
+		$this->loader->add_action( 'woocommerce_new_order', $plugin_admin, 'recount_shipped_orders' );
+
+		// Free Pro trial offered on every admin page until taken, snoozed or refused.
+		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_trial_notice_actions' );
+		$this->loader->add_action( 'admin_notices', $plugin_admin, 'maybe_show_trial_notice' );
 
 		// One-time welcome notice after first activation.
 		$this->loader->add_action( 'admin_init', $plugin_admin, 'handle_welcome_notice_actions' );

@@ -7,7 +7,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 5.9
 WC tested up to: 11.2
-Stable tag: 1.4.2
+Stable tag: 1.4.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ Powerful conditional & table-rate shipping for WooCommerce — by cart total, we
 **Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them with flexible conditions that match your exact business rules.
 
 From a simple flat rate to a full table-rate matrix, everything is configured on one screen — a complete shipping toolbox in a single download.
+
+= See it in one minute =
+
+https://www.youtube.com/watch?v=ZpvtvK-qVAk
 
 = At a glance =
 
@@ -127,7 +131,7 @@ Also included with a license:
 * **A trial that costs nothing** — fourteen days, no card, and nothing to uninstall if you stop.
 * **Your existing rules keep working** — the free features never move behind the paywall, your table is untouched when you upgrade, and nothing is deleted if a license lapses.
 
-**[Start a fourteen-day free trial](https://checkout.freemius.com/plugin/32398/plan/61628/?trial=free)** — no card required — or **[buy Pro](https://checkout.freemius.com/plugin/32398/plan/61628/)** straight away. Inside your admin, **Easy Shipping > Upgrade to Pro** shows the same comparison side by side.
+**[Start a fourteen-day free trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free)** — no card required — or **[buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/)** straight away. Inside your admin, **Easy Shipping > Upgrade to Pro** shows the same comparison side by side.
 
 == Installation ==
 
@@ -187,7 +191,7 @@ Everything on this page except the section titled "Going further with Pro": form
 
 Yes. Pro adds the rule conditions that depend on the products in the basket and on the moment of the order: product category, tag and type, coupon code, day of the week, time of day, product dimensions, items on sale, stock status, postcode ranges and wildcards, and "contains all of" matching. Everything else stays free and complete.
 
-It comes with a fourteen-day free trial without a card: [start the trial](https://checkout.freemius.com/plugin/32398/plan/61628/?trial=free), or [buy Pro](https://checkout.freemius.com/plugin/32398/plan/61628/). Inside your admin, **Easy Shipping > Upgrade to Pro** compares both versions side by side.
+It comes with a fourteen-day free trial without a card: [start the trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free), or [buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/). Inside your admin, **Easy Shipping > Upgrade to Pro** compares both versions side by side.
 
 = Do my rules keep working if I stop paying? =
 
@@ -203,6 +207,16 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 6. Adding the method to any WooCommerce shipping zone.
 
 == Changelog ==
+
+= 1.4.3 =
+**Added**
+
+* The plugin now speaks Brazilian Portuguese, Italian, Dutch, Polish, Arabic and Persian, on top of English, French, German, Spanish and Japanese.
+* Try Pro free for fourteen days, without a card, straight from the plugin.
+
+**Fixed**
+
+* The "Upgrade to Pro" button now always opens the checkout.
 
 = 1.4.2 =
 **Changed**

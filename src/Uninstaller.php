@@ -46,11 +46,15 @@ class Uninstaller {
 		delete_option( 'woocommerce_esraw_settings' );
 		delete_option( 'esraw_review_snooze_until' );
 		delete_option( 'esraw_review_done' );
+		delete_option( 'esraw_trial_snooze_until' );
+		delete_option( 'esraw_trial_dismissed' );
 		delete_option( 'esraw_show_welcome' );
 		delete_option( 'esraw_welcome_dismissed' );
 		delete_option( 'esraw_inline_delete_uses' );
 		delete_option( 'esraw_method_saved' );
 		delete_option( 'esraw_first_rule_saved' );
+		delete_option( 'esraw_review_orders_reached' );
+		delete_transient( 'esraw_review_orders_reached' );
 		delete_option( 'esraw_usage_consent' );
 		delete_option( 'esraw_notify_pending' );
 		delete_option( 'esraw_notify_installed_sent' );
