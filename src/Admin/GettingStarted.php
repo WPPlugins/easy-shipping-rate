@@ -150,6 +150,9 @@ class GettingStarted {
 						<a href="<?php echo esc_url( $zones_url ); ?>" class="esraw-inline-flex esraw-items-center esraw-gap-2 esraw-rounded esraw-bg-brand esraw-px-5 esraw-py-3 esraw-text-sm esraw-font-semibold esraw-text-white esraw-no-underline esraw-shadow hover:esraw-bg-brand-dark">
 							<?php esc_html_e( 'Create my first shipping rate', 'easy-shipping-rate' ); ?>
 						</a>
+						<a href="https://youtu.be/ZpvtvK-qVAk" target="_blank" rel="noopener noreferrer" class="esraw-text-sm esraw-font-semibold esraw-text-brand esraw-no-underline hover:esraw-text-brand-dark">
+							<?php esc_html_e( 'Watch the one-minute video', 'easy-shipping-rate' ); ?>
+						</a>
 						<a href="<?php echo esc_url( admin_url( 'admin.php?page=easy_shipping_rate' ) ); ?>" class="esraw-text-sm esraw-text-gray-500 esraw-no-underline hover:esraw-text-gray-700">
 							<?php esc_html_e( 'Plugin settings', 'easy-shipping-rate' ); ?>
 						</a>

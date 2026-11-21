@@ -120,7 +120,7 @@ class Admin {
 		wp_enqueue_script( $this->plugin_name, ESRAW_URL . 'src/Admin/js/esraw-admin.js', array( 'jquery', 'selectWoo', 'wp-hooks' ), $this->version, false );
 
 		$data = array(
-			'esraw_condition_choices'  => ShippingMethod::CONDITION_CHOICES,
+			'esraw_condition_choices'  => ShippingMethod::condition_choices(),
 			// Paid-only conditions are shown but disabled, with a "(Pro)" marker.
 			'esraw_locked_conditions'      => ShippingMethod::locked_conditions(),
 			'esraw_pro_label'              => __( 'Pro', 'easy-shipping-rate' ),
@@ -128,13 +128,23 @@ class Admin {
 			'esraw_trial_url'              => ShippingMethod::trial_url(),
 			'esraw_pro_trial_label'        => __( 'Pro: free trial', 'easy-shipping-rate' ),
 			'esraw_trial_offer'            => ShippingMethod::trial_offer(),
-			'esraw_operator'               => ShippingMethod::OPERATOR,
+			'esraw_operator'               => ShippingMethod::operators(),
 			'esraw_operator_all'           => __( 'contains all of', 'easy-shipping-rate' ),
 			'esraw_multi_value_conditions' => ShippingMethod::MULTI_VALUE_CONDITIONS,
 			// The paid "contains all of" operator is listed but disabled, like locked conditions.
 			'esraw_locked_operators'   => ShippingMethod::locked_operators(),
 			'esraw_stock_statuses'     => ShippingMethod::stock_status_options(),
-			'esraw_condition_actions'  => ShippingMethod::CONDITIONS_ACTIONS,
+			'esraw_condition_actions'  => ShippingMethod::condition_actions(),
+			'esraw_row_labels'         => array(
+				'from'          => __( 'From', 'easy-shipping-rate' ),
+				'to'            => __( 'To', 'easy-shipping-rate' ),
+				'no_limit'      => __( 'no limit', 'easy-shipping-rate' ),
+				'any_on_sale'   => __( 'Any item on sale', 'easy-shipping-rate' ),
+				'all_on_sale'   => __( 'All items on sale', 'easy-shipping-rate' ),
+				'time_hint'     => __( 'Uses the store timezone. Leave a field empty for no limit on that side.', 'easy-shipping-rate' ),
+				'coupon_hint'   => __( 'Not case-sensitive. Separate multiple coupon codes with a comma.', 'easy-shipping-rate' ),
+				'location_hint' => __( 'Not case-sensitive. Separate multiple values with a comma.', 'easy-shipping-rate' ),
+			),
 			'esraw_currency_symbol'    => get_woocommerce_currency_symbol(),
 			'esraw_weight_unit'        => get_option( 'woocommerce_weight_unit' ),
 			'esraw_dimension_unit'     => get_option( 'woocommerce_dimension_unit' ),

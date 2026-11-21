@@ -6,8 +6,8 @@ Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 5.9
-WC tested up to: 11.2
-Stable tag: 1.4.3
+WC tested up to: 11.3
+Stable tag: 1.4.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,7 +127,7 @@ Also included with a license:
 
 * **Priority email support** — your questions answered by the developer, ahead of the free forum queue.
 * **A year of updates** — new conditions, WooCommerce compatibility and fixes, delivered automatically.
-* **One or five sites** — pick the plan that matches how many stores you run, and move a license between them at any time.
+* **One site per license** — move it to another store at any time.
 * **A trial that costs nothing** — fourteen days, no card, and nothing to uninstall if you stop.
 * **Your existing rules keep working** — the free features never move behind the paywall, your table is untouched when you upgrade, and nothing is deleted if a license lapses.
 
@@ -208,6 +208,15 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 
 == Changelog ==
 
+= 1.4.4 =
+**Added**
+
+* Watch the whole setup in one minute, from the welcome page.
+
+**Fixed**
+
+* The shipping rules now speak the store's language.
+
 = 1.4.3 =
 **Added**
 
@@ -217,6 +226,7 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 **Fixed**
 
 * The "Upgrade to Pro" button now always opens the checkout.
+* The free trial and "buy Pro" links open the checkout again, instead of an error.
 
 = 1.4.2 =
 **Changed**

@@ -82,44 +82,6 @@ class ShippingMethod extends \WC_Shipping_Method {
 	 */
 	public $is_free_shipping;
 
-	const CONDITION_CHOICES  = array(
-		'Cart'                => array(
-			'Subtotal'                => 'subtotal',
-			'Subtotal ex. taxes'      => 'subtotal_ex',
-			'Quantity'                => 'quantity',
-			'Cart line item'          => 'cart_line_item',
-			'Contains shipping class' => 'contains_shipping_class',
-			'Coupon code'             => 'coupon_code',
-		),
-		'Weight & Dimensions' => array(
-			'Weight'             => 'weight',
-			'Volume'             => 'volume',
-			'Dimensional weight' => 'dim_weight',
-			'Product length'     => 'product_length',
-			'Product width'      => 'product_width',
-			'Product height'     => 'product_height',
-		),
-		'User Details'        => array(
-			'Zipcode'   => 'zipcode',
-			'City'      => 'city',
-			'State'     => 'state',
-			'Country'   => 'country',
-			'User role' => 'user_roles',
-		),
-		'Products'            => array(
-			'Contains product'  => 'contains_product',
-			'Product category'  => 'product_category',
-			'Product tag'       => 'product_tag',
-			'Product type'      => 'product_type',
-			'Product on sale'   => 'product_on_sale',
-			'Product stock status' => 'product_stock_status',
-		),
-		'Date & Time'         => array(
-			'Day of the week' => 'day_of_week',
-			'Time of day'     => 'time_of_day',
-		),
-	);
-
 	/**
 	 * Conditions reserved for the paid version. The free build still lists them
 	 * in the rule builder, but disabled and marked "(Pro)", and never matches
@@ -132,17 +94,6 @@ class ShippingMethod extends \WC_Shipping_Method {
 	 * of the selected values" (the `all` operator) is meaningful.
 	 */
 	const MULTI_VALUE_CONDITIONS = array( 'contains_product', 'product_category', 'product_tag', 'product_type', 'contains_shipping_class', 'product_stock_status' );
-
-	const OPERATOR           = array(
-		'is'     => 'is',
-		'is_not' => 'is not',
-	);
-	const CONDITIONS_ACTIONS = array(
-		'none'      => 'Continue to next rule',
-		'stop'      => 'Stop here — use this cost',
-		'cancel'    => 'Hide this shipping method',
-		'free_ship' => 'Apply free shipping — stop',
-	);
 
 	/** The plans on the hosted checkout, for merchants who cannot open the plans page inside the admin. */
 	const CHECKOUT_URL = 'https://checkout.freemius.com/plugin/32398/plan/73827/';
@@ -219,6 +170,77 @@ class ShippingMethod extends \WC_Shipping_Method {
 	}
 
 	/**
+	 * Conditions offered in the rule builder, by group, in the store language.
+	 *
+	 * @return array Group label => array( condition label => slug ).
+	 */
+	public static function condition_choices() {
+		return array(
+			__( 'Cart', 'easy-shipping-rate' )                => array(
+				__( 'Subtotal', 'easy-shipping-rate' )                => 'subtotal',
+				__( 'Subtotal ex. taxes', 'easy-shipping-rate' )      => 'subtotal_ex',
+				__( 'Quantity', 'easy-shipping-rate' )                => 'quantity',
+				__( 'Cart line item', 'easy-shipping-rate' )          => 'cart_line_item',
+				__( 'Contains shipping class', 'easy-shipping-rate' ) => 'contains_shipping_class',
+				__( 'Coupon code', 'easy-shipping-rate' )             => 'coupon_code',
+			),
+			__( 'Weight & Dimensions', 'easy-shipping-rate' ) => array(
+				__( 'Weight', 'easy-shipping-rate' )             => 'weight',
+				__( 'Volume', 'easy-shipping-rate' )             => 'volume',
+				__( 'Dimensional weight', 'easy-shipping-rate' ) => 'dim_weight',
+				__( 'Product length', 'easy-shipping-rate' )     => 'product_length',
+				__( 'Product width', 'easy-shipping-rate' )      => 'product_width',
+				__( 'Product height', 'easy-shipping-rate' )     => 'product_height',
+			),
+			__( 'User Details', 'easy-shipping-rate' )        => array(
+				__( 'Zipcode', 'easy-shipping-rate' )   => 'zipcode',
+				__( 'City', 'easy-shipping-rate' )      => 'city',
+				__( 'State', 'easy-shipping-rate' )     => 'state',
+				__( 'Country', 'easy-shipping-rate' )   => 'country',
+				__( 'User role', 'easy-shipping-rate' ) => 'user_roles',
+			),
+			__( 'Products', 'easy-shipping-rate' )            => array(
+				__( 'Contains product', 'easy-shipping-rate' )     => 'contains_product',
+				__( 'Product category', 'easy-shipping-rate' )     => 'product_category',
+				__( 'Product tag', 'easy-shipping-rate' )          => 'product_tag',
+				__( 'Product type', 'easy-shipping-rate' )         => 'product_type',
+				__( 'Product on sale', 'easy-shipping-rate' )      => 'product_on_sale',
+				__( 'Product stock status', 'easy-shipping-rate' ) => 'product_stock_status',
+			),
+			__( 'Date & Time', 'easy-shipping-rate' )         => array(
+				__( 'Day of the week', 'easy-shipping-rate' ) => 'day_of_week',
+				__( 'Time of day', 'easy-shipping-rate' )     => 'time_of_day',
+			),
+		);
+	}
+
+	/**
+	 * Operators every condition offers.
+	 *
+	 * @return array
+	 */
+	public static function operators() {
+		return array(
+			'is'     => __( 'is', 'easy-shipping-rate' ),
+			'is_not' => __( 'is not', 'easy-shipping-rate' ),
+		);
+	}
+
+	/**
+	 * What a matching rule does next.
+	 *
+	 * @return array
+	 */
+	public static function condition_actions() {
+		return array(
+			'none'      => __( 'Continue to next rule', 'easy-shipping-rate' ),
+			'stop'      => __( 'Stop here — use this cost', 'easy-shipping-rate' ),
+			'cancel'    => __( 'Hide this shipping method', 'easy-shipping-rate' ),
+			'free_ship' => __( 'Apply free shipping — stop', 'easy-shipping-rate' ),
+		);
+	}
+
+	/**
 	 * Operators offered for a given condition. Multi-value list conditions also
 	 * get "contains all of" on top of the default is / is not.
 	 *
@@ -226,7 +248,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 	 * @return array
 	 */
 	public static function operators_for( $slug ) {
-		$operators = self::OPERATOR;
+		$operators = self::operators();
 		if ( in_array( $slug, self::MULTI_VALUE_CONDITIONS, true ) ) {
 			$operators['all'] = __( 'contains all of', 'easy-shipping-rate' );
 		}
@@ -933,7 +955,7 @@ class ShippingMethod extends \WC_Shipping_Method {
 											<select id="easy_rate_condition_<?php echo esc_attr( $key ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][condition]">
 												<option></option>
 												<?php $locked_conditions = self::locked_conditions(); ?>
-												<?php foreach ( self::CONDITION_CHOICES as $groupe => $choices ) : ?>
+												<?php foreach ( self::condition_choices() as $groupe => $choices ) : ?>
 													<optgroup label="<?php echo esc_attr( $groupe ); ?>">
 														<?php foreach ( $choices as $choice_name => $choice_value ) : ?>
 															<?php $is_locked = in_array( $choice_value, $locked_conditions, true ); ?>
@@ -1065,7 +1087,7 @@ endforeach;
 													<span class="esraw-text-[11px] esraw-mr-[3px]"><?php esc_html_e( 'From', 'easy-shipping-rate' ); ?></span>
 													<input type="number" step="0.01" value="<?php echo esc_attr( $condition['operand1'] ); ?>" placeholder="min" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand1]"/>
 													<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]"><?php esc_html_e( 'To', 'easy-shipping-rate' ); ?></span>
-													<input type="number" step="0.01" value="<?php echo esc_attr( $condition['operand2'] ); ?>" placeholder="no limit" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand2]"/>
+													<input type="number" step="0.01" value="<?php echo esc_attr( $condition['operand2'] ); ?>" placeholder="<?php esc_attr_e( 'no limit', 'easy-shipping-rate' ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][operand2]"/>
 												<?php endif; ?>
 												<?php
 													$unit         = '';
@@ -1099,9 +1121,9 @@ endforeach;
 									</td>
 									<td>
 										<select id="easy_rate_action_<?php echo esc_attr( $key ); ?>" name="easy_rate[<?php echo esc_attr( $key ); ?>][action]">
-											<?php foreach ( self::CONDITIONS_ACTIONS as $ac_key => $action ) : ?>
+											<?php foreach ( self::condition_actions() as $ac_key => $action ) : ?>
 												<option value="<?php echo esc_attr( $ac_key ); ?>" <?php ( isset( $condition['action'] ) && $ac_key === $condition['action'] ) ? print( 'selected' ) : ''; ?>>
-													<?php echo esc_attr( $action ); ?>
+													<?php echo esc_html( $action ); ?>
 												</option>
 											<?php endforeach; ?>
 										</select>
@@ -1578,7 +1600,7 @@ endforeach;
 	 * @return string
 	 */
 	public static function condition_human_label( $value ) {
-		foreach ( self::CONDITION_CHOICES as $choices ) {
+		foreach ( self::condition_choices() as $choices ) {
 			$label = array_search( $value, $choices, true );
 			if ( false !== $label ) {
 				return $label;
@@ -1594,7 +1616,8 @@ endforeach;
 	 * @return string
 	 */
 	public static function action_human_label( $action ) {
-		return isset( self::CONDITIONS_ACTIONS[ $action ] ) ? self::CONDITIONS_ACTIONS[ $action ] : $action;
+		$actions = self::condition_actions();
+		return isset( $actions[ $action ] ) ? $actions[ $action ] : $action;
 	}
 
 	/**

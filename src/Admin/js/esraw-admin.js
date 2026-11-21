@@ -1,7 +1,8 @@
 (function ($) {
 	'use strict';
 
-	var LOC_NOTE = 'Not case-sensitive. Separate multiple values with a comma.';
+	var ROW_LABELS = esr_vars.esraw_row_labels;
+	var LOC_NOTE = ROW_LABELS.location_hint;
 
 	// On our method's settings page, keep the screen focused on configuring the
 	// method: WooCommerce injects extension suggestions ("Recommended shipping
@@ -669,10 +670,10 @@
 
 			if ('subtotal' == val || 'weight' == val || 'dim_weight' == val || 'volume' == val || 'subtotal_ex' == val || 'quantity' == val || 'cart_line_item' == val || 'product_length' == val || 'product_width' == val || 'product_height' == val) {
 				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
-					'<span class="esraw-text-[11px] esraw-mr-[3px]">From</span>' +
+					'<span class="esraw-text-[11px] esraw-mr-[3px]">' + ROW_LABELS.from + '</span>' +
 					'<input type="number" step="0.01" placeholder="min" name="easy_rate[' + p + '][operand1]"/>' +
-					'<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]">To</span>' +
-					'<input type="number" step="0.01" placeholder="no limit" name="easy_rate[' + p + '][operand2]"/>' +
+					'<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]">' + ROW_LABELS.to + '</span>' +
+					'<input type="number" step="0.01" placeholder="' + ROW_LABELS.no_limit + '" name="easy_rate[' + p + '][operand2]"/>' +
 					'<div class="easy_rate_unit">' + unit + '</div>';
 			} else if ('contains_shipping_class' == val) {
 				let ship_classes = esr_vars.esraw_ship_classes_array;
@@ -720,7 +721,7 @@
 			} else if ('coupon_code' == val) {
 				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
 					'<input type="text" placeholder="SUMMER10, FREESHIP, etc." name="easy_rate[' + p + '][choices]"/>' +
-					'<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5">Not case-sensitive. Separate multiple coupon codes with a comma.</span>';
+					'<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5">' + ROW_LABELS.coupon_hint + '</span>';
 			} else if ('day_of_week' == val) {
 				let days = esr_vars.esraw_days_of_week;
 				let day_options = '';
@@ -733,14 +734,14 @@
 					'<select multiple class="esraw-day-select" name="easy_rate[' + p + '][choices][]" required>' + day_options + '</select>';
 			} else if ('time_of_day' == val) {
 				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
-					'<span class="esraw-text-[11px] esraw-mr-[3px]">From</span>' +
+					'<span class="esraw-text-[11px] esraw-mr-[3px]">' + ROW_LABELS.from + '</span>' +
 					'<input type="time" name="easy_rate[' + p + '][operand1]"/>' +
-					'<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]">To</span>' +
+					'<span class="esraw-text-[11px] esraw-my-0 esraw-mx-[3px]">' + ROW_LABELS.to + '</span>' +
 					'<input type="time" name="easy_rate[' + p + '][operand2]"/>' +
-					'<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5">Uses the store timezone. Leave a field empty for no limit on that side.</span>';
+					'<span class="description esraw-block esraw-text-[11px] esraw-mt-0.5">' + ROW_LABELS.time_hint + '</span>';
 			} else if ('product_on_sale' == val) {
 				content = '<select id="easy_rate_operator_' + p + '" name="easy_rate[' + p + '][operator]" required>' + select_options + '</select>' +
-					'<select name="easy_rate[' + p + '][choices]"><option value="any">Any item on sale</option><option value="all">All items on sale</option></select>';
+					'<select name="easy_rate[' + p + '][choices]"><option value="any">' + ROW_LABELS.any_on_sale + '</option><option value="all">' + ROW_LABELS.all_on_sale + '</option></select>';
 			} else if ('user_roles' == val) {
 				let user_roles = esr_vars.esraw_user_roles;
 				let options = '';
