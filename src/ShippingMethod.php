@@ -95,8 +95,10 @@ class ShippingMethod extends \WC_Shipping_Method {
 	 */
 	const MULTI_VALUE_CONDITIONS = array( 'contains_product', 'product_category', 'product_tag', 'product_type', 'contains_shipping_class', 'product_stock_status' );
 
+	const PRO_PLAN_ID = 73827;
+
 	/** The plans on the hosted checkout, for merchants who cannot open the plans page inside the admin. */
-	const CHECKOUT_URL = 'https://checkout.freemius.com/plugin/32398/plan/73827/';
+	const CHECKOUT_URL = 'https://checkout.freemius.com/plugin/32398/plan/' . self::PRO_PLAN_ID . '/';
 
 	/**
 	 * Paid-only condition slugs the free build must disable, or an empty list on
@@ -157,7 +159,8 @@ class ShippingMethod extends \WC_Shipping_Method {
 			return '';
 		}
 
-		return self::can_open_plans_page( $analytics ) ? $analytics->get_trial_url() : add_query_arg( 'trial', 'free', self::CHECKOUT_URL );
+		// Straight to the trial form: the plans page would only add a click and ask again to share the site's data.
+		return self::can_open_plans_page( $analytics ) ? $analytics->checkout_url( 'annual', true, array( 'plan_id' => self::PRO_PLAN_ID ) ) : add_query_arg( 'trial', 'free', self::CHECKOUT_URL );
 	}
 
 	/**

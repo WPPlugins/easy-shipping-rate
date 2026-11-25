@@ -7,7 +7,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 5.9
 WC tested up to: 11.3
-Stable tag: 1.4.4
+Stable tag: 1.4.5
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,7 +131,7 @@ Also included with a license:
 * **A trial that costs nothing** — fourteen days, no card, and nothing to uninstall if you stop.
 * **Your existing rules keep working** — the free features never move behind the paywall, your table is untouched when you upgrade, and nothing is deleted if a license lapses.
 
-**[Start a fourteen-day free trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free)** — no card required — or **[buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/)** straight away. Inside your admin, **Easy Shipping > Upgrade to Pro** shows the same comparison side by side.
+**[Start a fourteen-day free trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free)** — no card required — or **[buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/)** straight away. Inside your admin, **See what Pro adds** on the **Easy Shipping > Getting started** page shows the same comparison side by side.
 
 == Installation ==
 
@@ -191,7 +191,7 @@ Everything on this page except the section titled "Going further with Pro": form
 
 Yes. Pro adds the rule conditions that depend on the products in the basket and on the moment of the order: product category, tag and type, coupon code, day of the week, time of day, product dimensions, items on sale, stock status, postcode ranges and wildcards, and "contains all of" matching. Everything else stays free and complete.
 
-It comes with a fourteen-day free trial without a card: [start the trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free), or [buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/). Inside your admin, **Easy Shipping > Upgrade to Pro** compares both versions side by side.
+It comes with a fourteen-day free trial without a card: [start the trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free), or [buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/). Inside your admin, **See what Pro adds** on the **Easy Shipping > Getting started** page compares both versions side by side.
 
 = Do my rules keep working if I stop paying? =
 
@@ -207,6 +207,18 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 6. Adding the method to any WooCommerce shipping zone.
 
 == Changelog ==
+
+= 1.4.5 =
+**Changed**
+
+* The free Pro trial is offered once the store has saved its first shipping rule, instead of right after the welcome message.
+* "Start the free trial" now opens the trial form directly, without going through the plans page and a second request to share the site's data.
+* Clicking anywhere on a paid condition in the rule builder, not only on its small "(Pro: free trial)" link, now opens the free trial.
+* The Easy Shipping menu no longer shows both "Upgrade" and "Upgrade to Pro" to administrators: they keep "Upgrade", and the page comparing the free and Pro versions is one click away, from "See what Pro adds" on the getting started page. Shop managers, who have no "Upgrade" entry, keep "Upgrade to Pro".
+
+**Fixed**
+
+* The German, Spanish and Japanese plugin pages showed two sentences about Pro in French. They are now in the right language.
 
 = 1.4.4 =
 **Added**

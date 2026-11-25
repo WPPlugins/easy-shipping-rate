@@ -148,6 +148,11 @@
 	width: 100px;
 }
 
+/* A locked Pro choice opens the offer when clicked anywhere on it. */
+.select2-results__option[aria-disabled="true"]:has(.esraw-pro-link) {
+	cursor: pointer;
+}
+
 /* Single-value text conditions (zipcode, city, state, country) fill the column,
    matching the condition and operator dropdowns stacked above them. */
 #esr-woo-table .easy_rate_operator_content input[type="text"] {

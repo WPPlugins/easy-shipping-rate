@@ -64,10 +64,15 @@
 	$(document).on('mousedown mouseup', '.esraw-pro-link', function (e) {
 		e.stopPropagation();
 	});
-	$(document).on('click', '.esraw-pro-link', function (e) {
+	// The whole locked choice opens the offer, not only its marker: merchants click the name.
+	$(document).on('click', '.select2-results__option[aria-disabled="true"]', function (e) {
+		var link = $(this).find('.esraw-pro-link');
+		if (!link.length) {
+			return;
+		}
 		e.preventDefault();
 		e.stopPropagation();
-		window.open(this.href, '_blank', 'noopener');
+		window.open(link.attr('href'), '_blank', 'noopener');
 	});
 
 	function init_selects() {

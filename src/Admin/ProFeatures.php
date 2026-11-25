@@ -33,6 +33,19 @@ class ProFeatures {
 			self::PAGE_SLUG,
 			array( self::class, 'render' )
 		);
+		add_action( 'admin_head', array( self::class, 'hide_menu_entry' ) );
+	}
+
+	/**
+	 * Where the menu already has an "Upgrade" entry, this page is reached from the getting started page.
+	 * Removed this late so the page keeps its title and stays open to the merchant.
+	 */
+	public static function hide_menu_entry() {
+		global $submenu;
+
+		if ( in_array( 'easy_shipping_rate-pricing', array_column( $submenu['easy_shipping_rate'] ?? array(), 2 ), true ) ) {
+			remove_submenu_page( 'easy_shipping_rate', self::PAGE_SLUG );
+		}
 	}
 
 	/**

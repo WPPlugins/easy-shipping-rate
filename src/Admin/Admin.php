@@ -580,7 +580,8 @@ class Admin {
 			return false;
 		}
 		// The merchant is asked one thing at a time: settling in first, then the review.
-		return 'yes' !== get_option( 'esraw_show_welcome' ) && ! $this->should_show_review_notice();
+		// Pro only means something once they have written a rule of their own.
+		return 'yes' !== get_option( 'esraw_show_welcome' ) && $this->first_rule_date() > 0 && ! $this->should_show_review_notice();
 	}
 
 	/**
