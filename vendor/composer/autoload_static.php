@@ -12,14 +12,14 @@ class ComposerStaticInit408b5669348af93cf346033723e58ee3
     );
 
     public static $prefixLengthsPsr4 = array (
-        'E' => 
+        'E' =>
         array (
             'EasyShippingRate\\' => 17,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'EasyShippingRate\\' => 
+        'EasyShippingRate\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),

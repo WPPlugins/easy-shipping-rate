@@ -13,20 +13,20 @@
  *
  * @wordpress-plugin
  * Plugin Name:       Easy Shipping Rate for WooCommerce
- * Plugin URI:        https://wordpress.org/plugins/easy-shipping-rate/
+ * Plugin URI:        https://flinnimi.com/easy-shipping-rate/
  * Description:       Create flexible, conditional shipping methods for WooCommerce based on cart total, weight, dimensions, products, user role, location and more.
- * Version:           1.4.5
+ * Version:           1.4.6
  * Requires at least: 5.9
  * Requires PHP:      7.4
- * Author:            FLINIMI
- * Author URI:        https://profiles.wordpress.org/azouamauriac/
+ * Author:            Flinnimi
+ * Author URI:        https://flinnimi.com/
  * License:           GPL-2.0+
  * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain:       easy-shipping-rate
  * Domain Path:       /src/languages
  * Requires Plugins:  woocommerce
  * WC requires at least: 5.9
- * WC tested up to:   11.3
+ * WC tested up to:   11.4
  */
 // If this file is called directly, abort.
 if ( !defined( 'WPINC' ) ) {
@@ -36,7 +36,7 @@ if ( !defined( 'WPINC' ) ) {
  * Currently plugin version.
  * Start at version 1.0.0 and use SemVer - https://semver.org
  */
-define( 'ESRAW_VERSION', '1.4.5' );
+define( 'ESRAW_VERSION', '1.4.6' );
 define( 'ESRAW_FILE', __FILE__ );
 define( 'ESRAW_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ESRAW_URL', plugin_dir_url( __FILE__ ) );
@@ -46,7 +46,7 @@ define( 'ESRAW_URL', plugin_dir_url( __FILE__ ) );
  * address; e-mails are only ever sent after the site administrator opts in.
  */
 if ( !defined( 'ESRAW_NOTIFY_EMAIL' ) ) {
-    define( 'ESRAW_NOTIFY_EMAIL', 'azouamauriac@gmail.com' );
+    define( 'ESRAW_NOTIFY_EMAIL', 'support@flinnimi.com' );
 }
 /**
  * Composer autoloader. It registers the plugin's PSR-4 classes (EasyShippingRate\*),
@@ -59,7 +59,7 @@ if ( !defined( 'ESRAW_NOTIFY_EMAIL' ) ) {
 if ( !file_exists( ESRAW_PATH . 'vendor/autoload.php' ) ) {
     add_action( 'admin_notices', function () {
         echo '<div class="notice notice-error"><p>';
-        echo esc_html__( 'Easy Shipping Rate for WooCommerce: dependencies are missing. Please contact the plugin support at azouamauriac@gmail.com', 'easy-shipping-rate' );
+        echo esc_html__( 'Easy Shipping Rate for WooCommerce: dependencies are missing. Please contact the plugin support at support@flinnimi.com', 'easy-shipping-rate' );
         echo '</p></div>';
     } );
     return;

@@ -3,11 +3,11 @@ Contributors: azouamauriac, freemius
 Donate link: https://www.buymeacoffee.com/azouamauriac
 Tags: shipping, table rate shipping, conditional shipping, free shipping, woocommerce
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 WC requires at least: 5.9
-WC tested up to: 11.3
-Stable tag: 1.4.5
+WC tested up to: 11.4
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,9 +15,11 @@ Powerful conditional & table-rate shipping for WooCommerce — by cart total, we
 
 == Description ==
 
-**Easy Shipping Rate** gives WooCommerce store owners full control over shipping costs — without writing a single line of code. Build as many custom shipping methods as you need, assign them to any shipping zone, and price them with flexible conditions that match your exact business rules.
+Build conditional and table-rate shipping for WooCommerce, with no code.
 
 From a simple flat rate to a full table-rate matrix, everything is configured on one screen — a complete shipping toolbox in a single download.
+
+Documentation, live demo and Pro version: [flinnimi.com](https://flinnimi.com/easy-shipping-rate/).
 
 = See it in one minute =
 
@@ -45,10 +47,6 @@ Never set up shipping before? Follow these steps and you are done:
 5. **Name it and set a price.** Open the new method, type a name your customers will see (for example "Standard delivery"), and enter an amount in the cost field (for example `5`).
 6. **Save.** Click **Save changes**. Your shipping rate is now live at checkout.
 
-That is all you need for a flat rate. When you want to charge by weight, cart total, location, customer role and more, just add extra rules to the same method — every option is explained right on the screen.
-
-Each method supports multiple stacked rules. Choose whether matching rules are **summed**, or whether only the **lowest** or **highest** cost applies — covering everything from simple flat rates to complex table-rate scenarios.
-
 = What you can do =
 
 * Set shipping costs based on **cart subtotal, quantity, weight, volume, dimensional weight,** or number of line items.
@@ -68,68 +66,26 @@ Each method supports multiple stacked rules. Choose whether matching rules are *
 * **Load a ready-made template** and duplicate rules to build a full rate table in minutes.
 * **Debug why a rate was charged** with an admin-only report on the cart and checkout.
 
-= Fast to set up, easy to manage =
-
-Building shipping rules should not feel like work. Every part of the interface is designed to get you to a working rate quickly and keep it maintainable as it grows:
-
-* **Start from a template** — a "Load a template" picker fills the table with a ready-made scenario (flat rate, free shipping above an amount, weight-based tiers, free shipping for chosen postcodes) that you can adjust before saving.
-* **Duplicate any rule in one click** — copy a row to build a big table fast, without retyping every condition.
-* **Tidy, collapsible sections** — each group of settings folds behind a toggle, so a long method fits on one screen and nothing gets missed.
-* **Per-row controls** — duplicate or delete a rule right where it sits, with a confirmation before anything is removed.
-
-= Know exactly why a rate was charged (debug mode) =
-
-Turn on **debug mode** for any method and, as an administrator, you get a clear report right on the cart and checkout showing **every rule that was evaluated**, whether it matched, the cart value it was tested against, and the resulting cost — plus the final calculation. Customers never see it. It turns "why is shipping $12 here?" into a two-second answer, and you can switch it on temporarily by adding `?debug_shipping=1` to the cart URL.
-
-= Works everywhere your store does =
-
-* **WooCommerce Cart & Checkout blocks** — the free shipping reminder and your method details show up in the new block-based pages, not just the classic shortcodes.
-* **Multilingual stores** — names and labels you type are registered for translation, so WPML and Polylang shoppers see them in their own language.
-* **A translated admin** — the plugin's own screens, including every rule condition and its explanations, ship in several languages, so whoever configures shipping does not have to work in English.
-* **High-Performance Order Storage (HPOS)** and **Cart/Checkout Blocks** compatibility are declared, so WooCommerce never flags the plugin.
-
-= Why choose Easy Shipping Rate? =
-
-Everything listed above is in the free plugin and works from the moment you activate it: formula pricing, conditional rules, location and role targeting, free shipping triggers, cost caps, scheduling, import and export, starter templates and the debug report.
-
-Build a simple flat rate in seconds, or a full table-rate matrix with stacked conditional rules — all from one screen, with no code.
-
 = Going further with Pro =
 
 The free plugin covers everything above and stays that way. Pro exists for stores whose rates depend on **what is in the basket** and **when the customer orders** — the cases that need product data and timing rather than totals and destinations.
 
 Eleven new rule conditions, each usable on its own or stacked with the free ones:
 
-* **Product category** — a different rate for furniture, for frozen food, for anything you already group. The picker searches your catalogue as you type, so ten thousand categories stay usable.
-* **Product tag** — the same, based on the tags you use across categories: fragile, bulky, gift, made to order.
-* **Product type** — separate rates for simple, variable, grouped and external products.
-* **Coupon code** — a rate that appears only when a given coupon has been entered, for a partner code or a private offer.
-* **Day of the week** — restrict a rate to the days you actually dispatch, so nobody buys same-day delivery on a Sunday.
-* **Time of day** — a window with a cut-off hour, in your store's timezone, including windows that run past midnight.
-* **Product length** — catch the parcels a carrier surcharges for being too long.
-* **Product width** and **product height** — the same, on the two other dimensions, for anything that will not fit a standard box.
-* **Items on sale** — change the rate when some, or all, of the basket is discounted, so a promotion does not eat your margin twice.
-* **Stock status** — a different rate for items out of stock or on backorder, which ship later and often separately.
-* **Postcode ranges and wildcards** — cover a whole region with `75*` or `1000-2000` instead of pasting hundreds of postcodes.
-* **"Contains all of" matching** — require every selected product, category or tag to be present at once, not just one of them.
+* **Product category**
+* **Product tag**
+* **Product type**
+* **Coupon code**
+* **Day of the week**
+* **Time of day**
+* **Product length**
+* **Product width** and **product height**
+* **Items on sale**
+* **Stock status**
+* **Postcode ranges and wildcards**
+* **"Contains all of" matching**
 
-The paid conditions are not a separate mode. They sit in the same table as the free ones and inherit everything the plugin already does:
-
-* **Formulas still apply** — a category rule can cost `5+[qty]*1.50`, not just a flat amount.
-* **The same actions** — stop at a matching rule, hide the method entirely, or grant free shipping, on paid conditions too.
-* **The same combination modes** — sum the matching rules, or keep only the lowest or the highest, mixing free and paid rules freely.
-* **The same cost caps** — your minimum and maximum still frame the result.
-* **The "is not" switch** — a rule can apply to every category except the ones you picked, which often replaces a dozen rules with one.
-* **The debug report covers them** — paid rules appear in the admin-only report like any other, so you can see why one matched and what it charged.
-* **Your CSV export carries them** — copy a full paid rule table to another zone, or to another store, in two clicks.
-
-Also included with a license:
-
-* **Priority email support** — your questions answered by the developer, ahead of the free forum queue.
-* **A year of updates** — new conditions, WooCommerce compatibility and fixes, delivered automatically.
-* **One site per license** — move it to another store at any time.
-* **A trial that costs nothing** — fourteen days, no card, and nothing to uninstall if you stop.
-* **Your existing rules keep working** — the free features never move behind the paywall, your table is untouched when you upgrade, and nothing is deleted if a license lapses.
+Pro conditions work with formulas, caps and the debug report like the free ones.
 
 **[Start a fourteen-day free trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free)** — no card required — or **[buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/)** straight away. Inside your admin, **See what Pro adds** on the **Easy Shipping > Getting started** page shows the same comparison side by side.
 
@@ -175,27 +131,15 @@ The plugin's own admin screens are a separate matter, and they are already trans
 
 Yes. Use the Import/Export pages added by the plugin to export your methods to a CSV file and import them into another zone or store.
 
-= How do I start quickly without building rules from scratch? =
-
-Open a method and use the **"Load a template"** picker above the rules table. Pick a ready-made scenario — flat rate, free shipping above an amount, weight-based tiers, or free shipping for specific postcodes — and it fills the table with example rules you can adjust before saving. You can also duplicate any existing rule in one click to build a bigger table fast.
-
 = A shipping cost looks wrong. How do I find out why? =
 
 Switch on **Debug mode** in the method's Advanced Options. As an administrator you then see a report on the cart and checkout listing every rule that was evaluated, whether it matched, the cart value it was tested against, and the resulting cost — so you can see exactly how the final price was reached. Customers never see this report. You can also add `?debug_shipping=1` to the cart URL to switch it on temporarily.
-
-= What is included in the free plugin? =
-
-Everything on this page except the section titled "Going further with Pro": formula pricing, conditional rules, location and user-role targeting, free shipping triggers, the "spend more for free shipping" reminder, estimated delivery dates, cost caps, scheduling, CSV import/export, starter templates, rule duplication and the admin-only debug report. It all arrives in the single download and works straight away.
 
 = Is there a Pro version? =
 
 Yes. Pro adds the rule conditions that depend on the products in the basket and on the moment of the order: product category, tag and type, coupon code, day of the week, time of day, product dimensions, items on sale, stock status, postcode ranges and wildcards, and "contains all of" matching. Everything else stays free and complete.
 
 It comes with a fourteen-day free trial without a card: [start the trial](https://checkout.freemius.com/plugin/32398/plan/73827/?trial=free), or [buy Pro](https://checkout.freemius.com/plugin/32398/plan/73827/). Inside your admin, **See what Pro adds** on the **Easy Shipping > Getting started** page compares both versions side by side.
-
-= Do my rules keep working if I stop paying? =
-
-Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry on exactly as before, and rules using a Pro condition simply stop applying until the license is renewed, at which point they resume.
 
 == Screenshots ==
 
@@ -207,6 +151,19 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 6. Adding the method to any WooCommerce shipping zone.
 
 == Changelog ==
+
+= 1.4.6 =
+**Changed**
+
+* Tested with WordPress 7.2 and WooCommerce 11.4.
+* The plugin page links to its website, flinnimi.com, for documentation, a live demo and the Pro version.
+* The plugin is signed Flinnimi, and support and notification emails use support@flinnimi.com.
+* The plugin page is about half as long and keeps only the essentials.
+
+**Fixed**
+
+* The plugin page no longer says, wrongly, that Pro rules stop applying when a license ends, nor promises one year of updates.
+* The German, Spanish and Japanese plugin pages no longer show sentences in French.
 
 = 1.4.5 =
 **Changed**
@@ -365,4 +322,4 @@ Yes. Nothing is deleted and nothing breaks. Rules built on free conditions carry
 
 == Feedback ==
 
-We are developing this plugin for you. If you find a bug, need a feature, or have any idea, let us know on the plugin support forum or [write to us](mailto:azouamauriac@gmail.com).
+We are developing this plugin for you. If you find a bug, need a feature, or have any idea, let us know on the plugin support forum or [write to us](mailto:support@flinnimi.com).
